@@ -1,0 +1,81 @@
+# EasyLoan on-prem — ย้ายจาก Hostinger มาเครื่อง REMOT (192.168.100.142)
+
+เครื่อง: Windows 10 + Docker Desktop (WSL2) — มีระบบอื่นรันอยู่แล้ว (qgeniuscoop, fincoop, officer, chatbot, coopmeeting)
+EasyLoan เป็นชุดแยกของตัวเอง: project `easyloan`, network `easyloan-net` (172.30.40.0/24), พอร์ต 8040–8041 (localhost เท่านั้น)
+
+```
+ผู้ใช้ ─► Cloudflare ─► Tunnel (easyloan-cloudflared) ─► easyloan-web (nginx :80)
+                                                         ├ api.*   ─► easyloan-api (Go :3000) ─► easyloan-mysql (8.0)
+                                                         ├ admin.* ─► frontend_admin/dist
+                                                         └ user.*  ─► frontend-user/dist
+```
+
+| ไฟล์ | ใช้ทำอะไร | git |
+|---|---|---|
+| `docker-compose.yml` | ชุด container ทั้งหมด | ✅ |
+| `nginx/easyloan.conf`, `nginx/spa.inc` | แยกเว็บตาม subdomain, cache, ส่ง IP จริงให้ API | ✅ |
+| `.env.example` | แม่แบบตัวแปร compose | ✅ |
+| `.env` | รหัส MySQL root/user, Tunnel token | ❌ ห้าม commit |
+| `api.env` | ค่า backend (คัดจาก `Backup/2026-12-04/vps-config/backend.env`) | ❌ ห้าม commit |
+
+---
+
+## แผนงานเป็นเฟส (ทำทีละขั้น ✔ เมื่อเสร็จ)
+
+### Phase 1 — เตรียมไฟล์ (ไม่กระทบระบบที่ใช้งานอยู่)
+- [x] 1.1 backend: ให้ตั้ง IP ของ proxy ได้ผ่าน env `TRUSTED_PROXIES` (เดิม fix ไว้ 127.0.0.1)
+- [x] 1.2 สร้าง `docker-compose.yml`, nginx config, `.env.example`
+- [x] 1.3 commit ขึ้น branch `v7` (local แล้ว — push รอ SSH key GitHub บนเครื่อง REMOT)
+
+### Phase 2 — ค่าตั้งและความลับ
+- [ ] 2.1 สร้าง `api.env` จาก backend.env สำรอง (ค่า DB host ถูกทับใน compose ให้แล้ว)
+- [ ] 2.2 สร้าง `.env` — สุ่ม `MYSQL_ROOT_PASSWORD`, ใส่ DB_USER/DB_PASS ให้ตรงกับ api.env
+
+### Phase 3 — ฐานข้อมูล + API (ข้อมูลชุดทดสอบ จาก dump 2026-12-04)
+- [ ] 3.1 `docker compose up -d mysql` → รอ healthy
+- [ ] 3.2 ถอดรหัส dump แล้ว import (pipe ตรง ไม่เขียนไฟล์ .sql ทิ้งไว้)
+- [ ] 3.3 ตรวจ 22 ตาราง + นับแถวตารางหลัก
+- [ ] 3.4 `docker compose up -d --build api` → `curl http://127.0.0.1:8040/health`
+
+### Phase 4 — หน้าเว็บ + Cloudflare Tunnel  *(ต้องรู้ชื่อโดเมนที่จะใช้)*
+- [ ] 4.1 ตัดสินใจโดเมน: ใช้โดเมนใหม่แทน / คู่กับ loanspsc.com
+- [ ] 4.2 build `frontend_admin` / `frontend-user` ด้วย `VITE_API_URL=https://api.<โดเมน>`
+- [ ] 4.3 `docker compose up -d web` → ทดสอบ `curl -H "Host: admin.x" http://127.0.0.1:8041/`
+- [ ] 4.4 (ผู้ใช้) Cloudflare Zero Trust → สร้าง Tunnel `easyloan` → Public hostnames
+      `api.` / `admin.` / `user.` ทั้งหมดชี้ไป `http://easyloan-web:80` → ส่ง token มาใส่ `.env`
+- [ ] 4.5 `docker compose --profile tunnel up -d`
+- [ ] 4.6 แก้ `api.env`: `ALLOWED_ORIGINS`, `WEB_APP_URL` ตามโดเมน (และ `LINE_CALLBACK_URL` ถ้ายังใช้)
+
+### Phase 5 — ทดสอบจริง (ยังไม่ประกาศใช้)
+- [ ] 5.1 เว็บเจ้าหน้าที่: login, รายการคำขอ, พิมพ์เอกสาร, audit log
+- [ ] 5.2 LIFF: สร้าง LIFF app ทดสอบ (หรือ endpoint ชั่วคราว) → login/ยื่นกู้จากมือถือ
+- [ ] 5.3 ตรวจ IP จริงใน audit log (ต้องไม่ใช่ 172.30.40.x)
+
+### Phase 6 — งานอัตโนมัติ (แทน crontab บน VPS)
+- [ ] 6.1 สำรองฐานข้อมูลทุกวัน 02:00 (เข้ารหัสเหมือนเดิม) → เก็บนอกเครื่องด้วย
+- [ ] 6.2 เช็กเว็บล่มทุก 5 นาที → แจ้ง LINE
+- [ ] 6.3 Docker Desktop เปิดเองตอนบูต + UPS
+
+### Phase 7 — สลับใช้งานจริง (cutover) *นัดเวลานอกเวลาทำการ*
+- [ ] 7.1 ประกาศปิดปรับปรุง → หยุด API บน Hostinger VPS
+- [ ] 7.2 dump ฐานข้อมูลล่าสุดจาก VPS → import ทับที่นี่
+- [ ] 7.3 Flommast sync agent: เปลี่ยนปลายทางมาที่ระบบใหม่
+- [ ] 7.4 LINE Developers: LIFF Endpoint URL + rich menu ของ LINE OA → โดเมนใหม่
+- [ ] 7.5 ทดสอบซ้ำ Phase 5 กับข้อมูลจริง
+
+### Phase 8 — ปิดงาน
+- [ ] 8.1 เฝ้าดู 1–2 สัปดาห์ (VPS เก็บไว้ก่อน หมดอายุ 2027-12-05)
+- [ ] 8.2 อัปเดต `HOSTING.md`, `CLAUDE.md` ของทั้ง 3 repo ให้ตรงระบบใหม่
+- [ ] 8.3 ตัดสินใจต่ออายุ/ยกเลิก Hostinger (web hosting + โดเมน loanspsc.com หมด 2027-01-15)
+
+---
+
+## คำสั่งที่ใช้บ่อย (รันในโฟลเดอร์นี้)
+
+```bash
+docker compose ps
+docker compose logs -f api
+docker compose up -d --build api      # หลังแก้โค้ด backend
+docker compose restart web            # หลัง build frontend ใหม่ (dist ถูก mount ตรง)
+docker compose down                   # ห้ามใส่ -v
+```

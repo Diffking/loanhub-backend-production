@@ -1,0 +1,95 @@
+# EasyLoan — ชุดรันบนเครื่อง on-prem (REMOT 192.168.100.142, Docker Desktop/WSL2)
+# ใช้แทน docker-compose.yml ที่ root ของ repo (อันนั้นสำหรับ Hostinger VPS: network_mode host + MySQL บนเครื่อง)
+#
+# รันจากโฟลเดอร์นี้:   docker compose up -d --build
+# เปิด tunnel ด้วย:     docker compose --profile tunnel up -d
+# ห้าม: docker compose down -v  (ลบ volume ฐานข้อมูล)
+#
+# ค่าลับ: .env (ตัวแปรของ compose) และ api.env (ค่าของ backend) — ทั้งคู่อยู่นอก git ดู README.md
+
+name: easyloan
+
+services:
+  mysql:
+    image: mysql:8.0            # ตรงกับ VPS เดิม (8.0.46)
+    container_name: easyloan-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?ตั้งค่าใน .env}
+      MYSQL_DATABASE: ${DB_NAME:-spsc_loaneasy}
+      MYSQL_USER: ${DB_USER:?ตั้งค่าใน .env}
+      MYSQL_PASSWORD: ${DB_PASS:?ตั้งค่าใน .env}
+      TZ: Asia/Bangkok
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --default-time-zone=+07:00
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    networks: [easyloan]
+
+  api:
+    build: ../..                # backend-vps/Dockerfile
+    image: easyloan-api
+    container_name: easyloan-api
+    restart: unless-stopped
+    env_file: api.env
+    environment:                # ทับค่าใน api.env ให้ชี้เข้า container
+      PROD_DB_HOST: mysql
+      PROD_DB_PORT: "3306"
+      TRUSTED_PROXIES: 172.30.40.0/24   # เชื่อ X-Real-IP จาก nginx ใน network นี้
+      TZ: Asia/Bangkok
+    depends_on:
+      mysql:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8040:3000"   # ทดสอบตรงจากเครื่องนี้เท่านั้น
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/health >/dev/null || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    networks: [easyloan]
+
+  web:
+    image: nginx:1.30-alpine
+    container_name: easyloan-web
+    restart: unless-stopped
+    volumes:
+      - ./nginx/easyloan.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./nginx/spa.inc:/etc/nginx/conf.d/spa.inc:ro
+      - ../../../frontend_admin/dist:/usr/share/nginx/admin:ro
+      - ../../../frontend-user/dist:/usr/share/nginx/user:ro
+    depends_on: [api]
+    ports:
+      - "127.0.0.1:8041:80"     # ทดสอบจากเครื่องนี้ (ส่ง Host: admin./user./api. ...)
+    networks: [easyloan]
+
+  cloudflared:
+    image: cloudflare/cloudflared:2026.11.1
+    container_name: easyloan-cloudflared
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:-}
+    depends_on: [web]
+    profiles: ["tunnel"]        # ยังไม่เปิดจนถึง Phase 4
+    networks: [easyloan]
+
+volumes:
+  mysql-data:
+    name: easyloan-mysql-data
+
+networks:
+  easyloan:
+    name: easyloan-net
+    ipam:
+      config:
+        - subnet: 172.30.40.0/24

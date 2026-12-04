@@ -4,6 +4,7 @@ import (
 	"log"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 
 	"spsc-loaneasy/internal/adapters/http/middleware"
@@ -74,12 +75,13 @@ func main() {
 		ErrorHandler: middleware.CustomErrorHandler,
 		BodyLimit:    12 * 1024 * 1024, // 12 MB — สำหรับ flommast SQL import (default 4MB ไม่พอ)
 
-		// อยู่หลัง nginx บน VPS เดียวกัน → อ่าน IP จริงจาก X-Real-IP
-		// เชื่อ header เฉพาะ request ที่มาจาก nginx (localhost) กันปลอม header ยิงตรงพอร์ต
+		// อยู่หลัง nginx → อ่าน IP จริงจาก X-Real-IP
+		// เชื่อ header เฉพาะ request ที่มาจาก nginx กันปลอม header ยิงตรงพอร์ต
+		// VPS: nginx อยู่ localhost (ค่าเริ่มต้น) / Docker on-prem: ตั้ง TRUSTED_PROXIES เป็น subnet ของ network
 		// ถ้าไม่มี header / IP ไม่ valid → fallback เป็น remote IP เดิม
 		ProxyHeader:             "X-Real-IP",
 		EnableTrustedProxyCheck: true,
-		TrustedProxies:          []string{"127.0.0.1", "::1"},
+		TrustedProxies:          trustedProxies(),
 		EnableIPValidation:      true,
 	})
 
@@ -110,4 +112,20 @@ func gracefulShutdown(app *fiber.App) {
 		log.Printf("❌ Error during shutdown: %v", err)
 	}
 	log.Println("✅ Server stopped gracefully")
+}
+
+// trustedProxies — IP/CIDR ที่ยอมเชื่อ X-Real-IP (คั่นด้วย ,) จาก env TRUSTED_PROXIES
+// ไม่ตั้ง = localhost เท่านั้น (nginx บน VPS เดียวกัน)
+func trustedProxies() []string {
+	v := strings.TrimSpace(os.Getenv("TRUSTED_PROXIES"))
+	if v == "" {
+		return []string{"127.0.0.1", "::1"}
+	}
+	var out []string
+	for _, p := range strings.Split(v, ",") {
+		if p = strings.TrimSpace(p); p != "" {
+			out = append(out, p)
+		}
+	}
+	return out
 }

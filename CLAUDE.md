@@ -8,14 +8,18 @@ SPSC loanEasy — a Go REST API backend (module `spsc-loaneasy`) for a cooperati
 
 This backend serves two separate frontends, each its own repo, both consuming this API over HTTPS at `https://api.loanspsc.com`. Their origins must both be present in `ALLOWED_ORIGINS` (CORS) and `WEB_APP_URL` (links sent out, e.g. in LINE notifications). When changing auth/cookie/CORS behavior here, check impact on both.
 
-- **Admin** (`spsc-loaneasy-admin`) — `D:\File_Claude\SPSC-loaneasy\frontend_admin` — GitHub: `Diffking/Frontend-AdminOfficer-EasyLoan`
-- **User** (`spsc-liff`, LIFF-based) — `D:\File_Claude\SPSC-loaneasy\frontend-user\frontend_user_handoff` — GitHub: `Diffking/Frontend-User-EasyLoan`
+- **Admin** (`spsc-loaneasy-admin`) — `../frontend_admin` — GitHub: `Diffking/Frontend-AdminOfficer-EasyLoan` — manual: `../frontend_admin/CLAUDE.md`
+- **User** (`spsc-liff`, LIFF-based) — `../frontend-user` — GitHub: `Diffking/Frontend-User-EasyLoan` — manual: `../frontend-user/CLAUDE.md`
+
+Workspace: `D:\File_Docker\EasyLoan\` on REMOT (192.168.100.142) since 2026-12-04 (was `D:\File_Claude\EasyLoan\` on the old PC; `D:\File_Claude\SPSC-loaneasy\` is an even older tree — do not work there).
+
+**Hosting / deploy / VPS ops / monitoring / backups: see [HOSTING.md](HOSTING.md).** On-prem Docker migration plan (Hostinger → REMOT, 2026-12): [deploy/onprem/README.md](deploy/onprem/README.md).
 
 ## Git workflow (required)
 
 `main` is the stable trunk. Never commit or push directly to `main`. Create a new branch off `main` for any new feature/fix, verify it works, then merge back. This lets the team fall back to `main` immediately if a branch breaks something.
 
-Note: as of 2026-06, the branch actually running in production is `phase4-backend-masttel` (10 commits ahead of `backend/Easyloan-Version1`, which itself is ahead of the stale `main`). Confirm which branch matches what's deployed on the VPS (`cd /var/www/loaneasy && git log --oneline -1`) before assuming `main` or any local branch reflects production.
+Note: as of 2026-11, all three repos work on branch `v7` (backend lineage: `phase4-backend-masttel` → `v7`; `main` is stale). Confirm which branch matches what's deployed on the VPS (`cd /var/www/loaneasy && git log --oneline -1`) before assuming `main` or any local branch reflects production.
 
 ## Commands
 
@@ -52,9 +56,11 @@ Handler (internal/adapters/http/handlers)
 
 Everything is wired with constructor injection in `internal/adapters/http/routes/routes.go`: repositories are constructed first, then services (given repos), then handlers (given services), then routes are registered on the Fiber app. When adding a feature, follow this same chain (model → repository + interface → service → handler → route) rather than calling GORM directly from a handler.
 
-Route groups (`routes.go`): `/api/v1/auth`, `/auth/line`, `/auth/liff`, `/users`, `/profile`, `/mortgages` (incl. `/mortgages/:id/doc-checks`), `/master`, `/dashboard`; plus `/api/v2/mobile` for mobile-optimized aggregated endpoints. Swagger UI at `/swagger/*`.
+Route groups (`routes.go`, under `/api/v1`): `/auth`, `/auth/liff`, `/users`, `/profile`, `/mortgages` (incl. `/:id/consent` for members, `/:id/doc-checks`), `/master` (incl. `doc-items`), `/dashboard`, `/reports` (`monthly-steps`), `/loan-print`, `/admin/flommast` (import + sync), `/admin/committee` (members, visibility, pdpa-settings), `/committee` (member-side: `me`, `borrowers`, `pdpa-status`), `/admin/audit-logs`; plus `/api/v2/mobile`. `/auth/line/*` (redirect OAuth) and LINE link/unlink were disabled 2026-09-22 — LIFF only. Swagger UI `/swagger/*` is disabled in prod.
 
-Middleware (`internal/adapters/http/middleware`): Recover, gzip compression, Helmet security headers, rate limiting (100 req/min global, 5 req/min on auth, 3 req/min on sensitive ops), mode-aware logger/CORS. `AuthMiddleware` resolves the JWT from cookie → `Authorization: Bearer` header → `?token=` query param (the query param path exists for SSE EventSource, which can't set headers), then sets `userID`/`membNo`/`username`/`role` on the Fiber context. `AdminOnly()` / `OfficerOrAdmin()` middlewares gate by role.
+Audit log: most sensitive routes are wrapped with `audit("<action>")` middleware writing `audit_log` rows (who viewed/changed what — PDPA). Only ADMINs whose memb_no is in `AUDIT_VIEWER_MEMB_NOS` can read it (`can_view_audit` in the user payload from LIFF login, `liff_handler.go`); purged after `AUDIT_LOG_RETENTION_DAYS` (90). When adding a route that reads/changes personal data, add an `audit(...)` action. `GET /mortgages` is intentionally not audited (officer page polls every 15s).
+
+Middleware (`internal/adapters/http/middleware`): Recover, gzip compression, Helmet security headers, rate limiting (global + separate auth / strict OTP-register / refresh limiters; OPTIONS not counted; real IP from `X-Real-IP` trusted only from proxies in `TRUSTED_PROXIES`, default localhost nginx), mode-aware logger/CORS. `AuthMiddleware` resolves the JWT from the httpOnly cookie → `Authorization: Bearer` header (the `?token=` query param path was removed 2026-09-22), then sets `userID`/`membNo`/`username`/`role` on the Fiber context. `AdminOnly()` / `OfficerOrAdmin()` middlewares gate by role.
 
 Auth: access token (15 min, `ACCESS_TOKEN_MINUTES`) + refresh token (7 days, `REFRESH_TOKEN_DAYS`, SHA256-hashed in DB, supports rotation). LINE Login and LIFF (`line_handler.go`, `liff_handler.go`) are alternate sign-in paths that resolve to the same JWT issuance; LIFF login also handles OTP phone verification and has brute-force lockout (5 failed attempts → 30 min lock) on ID-card submission.
 
@@ -64,7 +70,9 @@ Legacy data: the `flommast` table (mapped read-only via the `Flommast` model, ac
 
 Master data (`internal/config/master_seeder.go`) is seeded on every startup: loan types, loan steps, loan docs, loan appointments, doc items (per-loan-type document checklists). Seeding uses `db.Unscoped().Where(...).First()` existence checks so it's safe to run repeatedly without duplicating soft-deleted rows.
 
-Cron (`internal/core/services/cron_service.go`): one daily job at 08:30 Asia/Bangkok that finds tomorrow's mortgage appointments for users with a linked LINE account and pushes a LINE flex message (falls back to plain text), using `LINE_CHANNEL_ACCESS_TOKEN`.
+Cron (`internal/core/services/cron_service.go`, Asia/Bangkok): 08:30 daily — finds tomorrow's mortgage appointments for users with a linked LINE account and pushes a LINE flex message (falls back to plain text), using `LINE_CHANNEL_ACCESS_TOKEN`; 03:15 daily — purges old audit logs. Host-level jobs (uptime watchdog, encrypted DB backup) live in `scripts/` and run from the VPS crontab — see HOSTING.md.
+
+Committee / PDPA: Admin/Officer manage committee members (by memb_no + term) and what fields they may see; members answer a per-loan consent (`committee_consent`) when the `consent_required` toggle is on; `/committee/borrowers` marks each row `Consented` (`committee_service.go` — true when consent isn't required or the member said yes) so borrower details are withheld for non-consenting loans. `pdpa-settings` also stores the PDPA article title/content shown on the user site.
 
 Shared utilities in `internal/pkg/`: `jwt/` (token generation/validation), `password/` (bcrypt hashing + refresh-token SHA256 hashing), `response/` (standard JSON response envelope + status helpers), `pagination/` (page/limit parsing, default 20/max 100 per page).
 

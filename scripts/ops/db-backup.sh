@@ -13,7 +13,7 @@
 #   bash /var/www/loaneasy/scripts/ops/db-backup.sh --test   สำรอง + แจ้ง LINE แม้สำเร็จ
 #
 # กู้คืน (ระวัง: ทับข้อมูลปัจจุบัน):
-#   openssl enc -d -aes-256-cbc -pbkdf2 -in <ไฟล์.sql.gz.enc> -pass env:BACKUP_PASSPHRASE \
+#   openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in <ไฟล์.sql.gz.enc> -pass env:BACKUP_PASSPHRASE \
 #     | gunzip | mysql -h<host> -u<user> -p <dbname>
 #
 # หมายเหตุ: ไฟล์เก็บบน VPS เครื่องเดียวกับฐานข้อมูล — ควรดาวน์โหลดเก็บไว้นอกเครื่องเป็นระยะ

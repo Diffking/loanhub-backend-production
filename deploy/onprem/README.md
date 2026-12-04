@@ -25,7 +25,7 @@ EasyLoan เป็นชุดแยกของตัวเอง: project `eas
 ### Phase 1 — เตรียมไฟล์ (ไม่กระทบระบบที่ใช้งานอยู่)
 - [x] 1.1 backend: ให้ตั้ง IP ของ proxy ได้ผ่าน env `TRUSTED_PROXIES` (เดิม fix ไว้ 127.0.0.1)
 - [x] 1.2 สร้าง `docker-compose.yml`, nginx config, `.env.example`
-- [x] 1.3 commit ขึ้น branch `v7` (local แล้ว — push รอ SSH key GitHub บนเครื่อง REMOT)
+- [x] 1.3 commit + push ขึ้น branch `v7` (`9565997`, `7e7ebe7` — 2026-12-04)
 
 ### Phase 2 — ค่าตั้งและความลับ
 - [ ] 2.1 สร้าง `api.env` จาก backend.env สำรอง (ค่า DB host ถูกทับใน compose ให้แล้ว)

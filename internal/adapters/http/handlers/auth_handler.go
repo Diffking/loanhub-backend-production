@@ -314,20 +314,10 @@ func writeAuthCookies(c *fiber.Ctx, cfg *config.Config, accessToken, refreshToke
 	})
 }
 
-// refreshTokenFromRequest reads the refresh token from the httpOnly cookie,
-// falling back to a JSON body {"refresh_token": "..."} sent by older frontends.
-// TODO: ลบ fallback ได้หลัง 2026-10-02 (refresh token ชุดเก่าอายุ 7 วันหมดหมดแล้ว)
+// refreshTokenFromRequest reads the refresh token from the httpOnly cookie only.
+// The JSON-body fallback for older frontends was removed 2026-12-05.
 func refreshTokenFromRequest(c *fiber.Ctx) string {
-	if t := c.Cookies("refresh_token"); t != "" {
-		return t
-	}
-	var body struct {
-		RefreshToken string `json:"refresh_token"`
-	}
-	if err := c.BodyParser(&body); err == nil {
-		return strings.TrimSpace(body.RefreshToken)
-	}
-	return ""
+	return strings.TrimSpace(c.Cookies("refresh_token"))
 }
 
 // clearAuthCookies clears auth cookies

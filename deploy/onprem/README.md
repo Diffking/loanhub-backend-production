@@ -73,12 +73,13 @@ container `easyloan-ops` (image mysql:8.0, `ops/ops-loop.sh`) — log: `docker l
 หมายเหตุ: ไฟล์ `.sh` ต้องเป็น LF — `.gitattributes` บังคับไว้แล้ว (เครื่องนี้ `core.autocrlf=true`)
 
 ### Phase 7 — สลับใช้งานจริง (cutover) *นัดเวลานอกเวลาทำการ*
-- [ ] 7.1 ประกาศปิดปรับปรุง → หยุด API บน Hostinger VPS
-- [ ] 7.2a ตั้ง `LINE_REMINDER_ENABLED=true` และ `MEMBER_MESSAGES_ENABLED=true` ใน .env แล้ว `docker compose up -d api`
-- [ ] 7.2 dump ฐานข้อมูลล่าสุดจาก VPS → import ทับที่นี่
-- [ ] 7.3 Flommast sync agent: เปลี่ยนปลายทางมาที่ระบบใหม่
-- [ ] 7.4 LINE Developers: LIFF Endpoint URL + rich menu ของ LINE OA → โดเมนใหม่
-- [ ] 7.5 ทดสอบซ้ำ Phase 5 กับข้อมูลจริง
+- [x] 7.1 หยุด API บน Hostinger VPS (2026-12-05 ~10:41; crontab เดิมสำรองที่ `/root/crontab.before-cutover-20261205`)
+- [x] 7.2a ตั้ง `LINE_REMINDER_ENABLED=true` และ `MEMBER_MESSAGES_ENABLED=true` ใน .env แล้ว `docker compose up -d api`
+- [x] 7.2 dump ฐานข้อมูลล่าสุดจาก VPS → import ทับที่นี่ (22 ตาราง จำนวนแถวตรงกันทุกตาราง)
+- [x] 7.3 Flommast sync agent: `API_ENDPOINT` → `https://api.easyloanspsc.org/...` (coop-bifrost สร้างใหม่แล้ว)
+- [x] 7.4 LINE: ลบ LIFF เก่า; LIFF production = admin `2008944641-BsAUUjge`, user `2008944602-ovZffDV8`;
+      Callback URL = root ของโดเมนใหม่ (frontend บังคับ `redirectUri` = `origin/`); rich menu → `https://liff.line.me/2008944602-ovZffDV8`
+- [x] 7.5 ทดสอบกับข้อมูลจริง: สมาชิก 07337 เข้าจาก rich menu บนมือถือ — เว็บสมาชิก 11:19 + เว็บเจ้าหน้าที่ (ADMIN) 11:20 ทุก request 200, ไม่มี 5xx
 
 ### Phase 8 — ปิดงาน
 - [ ] 8.1 เฝ้าดู 1–2 สัปดาห์ (VPS เก็บไว้ก่อน หมดอายุ 2027-12-05)

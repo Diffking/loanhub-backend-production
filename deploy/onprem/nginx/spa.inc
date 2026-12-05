@@ -5,6 +5,12 @@ location = /index.html {
     add_header Cache-Control "no-cache, no-store, must-revalidate" always;
 }
 
+# รหัสรุ่นล่าสุด — แอปเช็กไฟล์นี้เพื่อโหลดเวอร์ชันใหม่เอง (frontend-user src/utils/autoUpdate.js)
+location = /version.json {
+    add_header Cache-Control "no-store" always;
+    try_files $uri =404;
+}
+
 # ไฟล์ใน assets/ มี hash ในชื่อ → cache ได้นาน
 location /assets/ {
     add_header Cache-Control "public, max-age=31536000, immutable" always;

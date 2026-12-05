@@ -2,7 +2,8 @@
 # ใช้แทน docker-compose.yml ที่ root ของ repo (อันนั้นสำหรับ Hostinger VPS: network_mode host + MySQL บนเครื่อง)
 #
 # รันจากโฟลเดอร์นี้:   docker compose up -d --build
-# เปิด tunnel ด้วย:     docker compose --profile tunnel up -d
+# tunnel (cloudflared) รวมอยู่ในชุดแล้ว — ใช้งานจริงตั้งแต่ 2026-12-05
+# ปิดเครื่อง 23:00: officer/scripts/docker_stacks.ps1 สั่ง stop/start ชุดนี้ (night_shutdown / morning_start)
 # ห้าม: docker compose down -v  (ลบ volume ฐานข้อมูล)
 #
 # ค่าลับ: .env (ตัวแปรของ compose) และ api.env (ค่าของ backend) — ทั้งคู่อยู่นอก git ดู README.md
@@ -107,7 +108,6 @@ services:
     environment:
       TUNNEL_TOKEN: ${TUNNEL_TOKEN:-}
     depends_on: [web]
-    profiles: ["tunnel"]        # ยังไม่เปิดจนถึง Phase 4
     networks: [easyloan]
 
 volumes:

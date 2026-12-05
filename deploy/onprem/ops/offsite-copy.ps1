@@ -1,6 +1,6 @@
 ﻿# ============================================================
 # EasyLoan — ส่งสำเนาไฟล์สำรองฐานข้อมูลออกนอกเครื่อง (Google Drive for Desktop)
-# รันโดย Windows Task Scheduler ทุกวัน 02:30 (หลัง easyloan-ops สำรองเสร็จ 02:00)
+# รันโดย Windows Task Scheduler ทุกวัน 22:45 (หลัง easyloan-ops สำรองเสร็จ 22:30)
 #
 #   ต้นทาง : ไฟล์ *.sql.gz.enc ใน BACKUP_HOST_DIR (ค่าเริ่มต้น D:\File_Docker\EasyLoan\Backup\db-daily)
 #   ปลายทาง: G:\My Drive\EasyLoan-backup\db-daily  (Google Drive อัปโหลดขึ้น cloud ให้เอง)

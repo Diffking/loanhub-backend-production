@@ -61,9 +61,9 @@ EasyLoan เป็นชุดแยกของตัวเอง: project `eas
 
 ### Phase 6 — งานอัตโนมัติ (แทน crontab บน VPS)
 container `easyloan-ops` (image mysql:8.0, `ops/ops-loop.sh`) — log: `docker logs easyloan-ops`
-- [x] 6.1 สำรองฐานข้อมูลทุกวัน 02:00 ด้วย `scripts/ops/db-backup.sh` ตัวเดิม (เข้ารหัส + ตรวจถอดรหัสได้ + เก็บ 14 ชุด
+- [x] 6.1 สำรองฐานข้อมูลทุกวัน 22:30 (เดิม 02:00 — เครื่องปิด 23:00 คืน จ–พฤ) ด้วย `scripts/ops/db-backup.sh` ตัวเดิม (เข้ารหัส + ตรวจถอดรหัสได้ + เก็บ 14 ชุด
       + แจ้ง LINE เมื่อพลาด) → `EasyLoan/Backup/db-daily/` (เปลี่ยนได้ด้วย `BACKUP_HOST_DIR` ใน .env) — ทดสอบผ่าน 2026-12-05
-- [ ] 6.1b สำเนาออกนอกเครื่อง → Google Drive ของผู้ดูแล: `ops/offsite-copy.ps1` (Task Scheduler 02:30, เก็บ 60 วัน, พลาดแจ้ง LINE) — สคริปต์ทดสอบผ่าน; รอติดตั้ง Google Drive for Desktop แล้วลง task
+- [ ] 6.1b สำเนาออกนอกเครื่อง → Google Drive ของผู้ดูแล: `ops/offsite-copy.ps1` (Task Scheduler 22:45, เก็บ 60 วัน, พลาดแจ้ง LINE) — สคริปต์ทดสอบผ่าน; รอติดตั้ง Google Drive for Desktop แล้วลง task
 - [x] 6.2 เช็กเว็บล่มทุก 5 นาที (`ops/uptime-check.sh`) → LINE ถึง `ALERT_LINE_TO` เฉพาะตอนสถานะเปลี่ยน;
       ถ้าภายนอกพังจะตรวจภายใน Docker ต่อเพื่อบอกว่าเป็นที่ Cloudflare หรือที่เครื่องนี้ — ทดสอบจำลองผ่าน
 - [ ] 6.2b ตัวเฝ้าจากภายนอก (ถ้าเครื่อง REMOT ดับทั้งเครื่อง ops ก็ดับด้วย) — เช่น Cloudflare Health Check / UptimeRobot

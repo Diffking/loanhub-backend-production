@@ -16,38 +16,39 @@ const API_MESSAGE =
   "ขออภัยในความไม่สะดวก ขณะนี้ระบบอยู่ระหว่างการปรับปรุงฐานข้อมูลและบริการ กรุณาเข้าใช้งานใหม่ภายหลัง";
 
 /**
- * ตารางเวลาเปิดให้บริการ (เวลาไทย) — ตามเวลาเปิด/ปิดเครื่อง REMOT
- * index 0 = อาทิตย์ … 6 = เสาร์; null = ปิดทั้งวัน
- * ⚠️ ต้องยืนยันกับผู้ดูแลก่อนใช้จริง — ใช้คำนวณ "ระบบจะกลับมาให้บริการ วัน… เวลา…"
+ * ตารางเปิด–ปิดเครื่อง REMOT — กฎเดียวกับ officer (D:\File_Docker\officer\scripts\night_shutdown.ps1
+ * และ officer/cloudflare/offline_worker.js):
+ *   - ปิดอัตโนมัติ 23:00 เฉพาะคืน จ/อ/พ/พฤ ที่ "พรุ่งนี้เป็นวันทำการ" (ต้องมีคนมากดเปิดเครื่อง)
+ *   - คืน ศ/ส/อา และคืนก่อนวันหยุดสหกรณ์ → ไม่ปิด (เปิด 24 ชม.)
+ *   - เช้าวันทำการ IT กดเปิดเครื่อง ปกติก่อน 08:00
+ * ⚠️ อัปเดตวันหยุดปีละครั้ง (ให้ตรงกับ officer HOLIDAYS / ตาราง cooperative_holidays)
  */
-const SCHEDULE = [
-  { open: "07:00", close: "23:00" }, // อาทิตย์
-  { open: "07:00", close: "23:00" }, // จันทร์
-  { open: "07:00", close: "23:00" }, // อังคาร
-  { open: "07:00", close: "23:00" }, // พุธ
-  { open: "07:00", close: "23:00" }, // พฤหัสบดี
-  { open: "07:00", close: "23:00" }, // ศุกร์
-  { open: "07:00", close: "23:00" }, // เสาร์
-];
+const HOLIDAYS = new Set([
+  "2026-12-07", // ชดเชย วันพ่อแห่งชาติ
+  "2026-12-10", // วันรัฐธรรมนูญ
+  "2026-12-31", // วันสิ้นปี
+]);
+const SHUTDOWN_AT = 23;      // ชั่วโมงที่ปิดเครื่อง
+const OPEN_AT_MIN = 8 * 60;  // เวลาเปิดที่แจ้งผู้ใช้ (08:00)
 const BKK_OFFSET_MS = 7 * 3600 * 1000; // ไทยไม่มี DST
+const DAY_MS = 86400000;
 
-const toMin = (hm) => { const [h, m] = hm.split(":").map(Number); return h * 60 + m; };
+// d = วันที่แบบ "เที่ยงคืนเวลาไทย" ในรูป UTC (อ่านด้วย getUTC*)
+const ymd = (d) => d.toISOString().slice(0, 10);
+const isWorkday = (d) => d.getUTCDay() >= 1 && d.getUTCDay() <= 5 && !HOLIDAYS.has(ymd(d));
+const closesNight = (d) => d.getUTCDay() >= 1 && d.getUTCDay() <= 4 && isWorkday(new Date(d.getTime() + DAY_MS));
 
-/** เวลาเปิดครั้งถัดไป (Date) — null ถ้าตอนนี้อยู่ในเวลาให้บริการ (= ดับแบบไม่คาดคิด) */
+/** เวลาเปิดเครื่องที่คาดไว้ (Date) — null ถ้าตอนนี้ไม่ใช่ช่วงปิดตามตาราง (= ดับแบบไม่คาดคิด) */
 function nextOpening(now = new Date()) {
   const bkk = new Date(now.getTime() + BKK_OFFSET_MS); // ใช้ getUTC* = เวลาไทย
-  const day = bkk.getUTCDay();
+  const today = new Date(Date.UTC(bkk.getUTCFullYear(), bkk.getUTCMonth(), bkk.getUTCDate()));
   const nowMin = bkk.getUTCHours() * 60 + bkk.getUTCMinutes();
-  const today = SCHEDULE[day];
-  if (today && nowMin >= toMin(today.open) && nowMin < toMin(today.close)) return null;
-  for (let i = 0; i <= 7; i++) {
-    const s = SCHEDULE[(day + i) % 7];
-    if (!s) continue;
-    const openMin = toMin(s.open);
-    if (i === 0 && nowMin >= openMin) continue;
-    const midnightBkk = Date.UTC(bkk.getUTCFullYear(), bkk.getUTCMonth(), bkk.getUTCDate()) + i * 86400000;
-    return new Date(midnightBkk + openMin * 60000 - BKK_OFFSET_MS);
-  }
+  const openOn = (d) => new Date(d.getTime() + OPEN_AT_MIN * 60000 - BKK_OFFSET_MS);
+
+  // คืนนี้ปิด และเลย 23:00 แล้ว → เปิดเช้าพรุ่งนี้
+  if (nowMin >= SHUTDOWN_AT * 60 && closesNight(today)) return openOn(new Date(today.getTime() + DAY_MS));
+  // หลังเที่ยงคืนของคืนที่ปิด ยังไม่ถึงเวลาเปิด → เปิดเช้าวันนี้
+  if (nowMin < OPEN_AT_MIN && closesNight(new Date(today.getTime() - DAY_MS))) return openOn(today);
   return null;
 }
 

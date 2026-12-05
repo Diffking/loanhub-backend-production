@@ -28,14 +28,14 @@ EasyLoan เป็นชุดแยกของตัวเอง: project `eas
 - [x] 1.3 commit + push ขึ้น branch `v7` (`9565997`, `7e7ebe7` — 2026-12-04)
 
 ### Phase 2 — ค่าตั้งและความลับ
-- [ ] 2.1 สร้าง `api.env` จาก backend.env สำรอง (ค่า DB host ถูกทับใน compose ให้แล้ว)
-- [ ] 2.2 สร้าง `.env` — สุ่ม `MYSQL_ROOT_PASSWORD`, ใส่ DB_USER/DB_PASS ให้ตรงกับ api.env
+- [x] 2.1 สร้าง `api.env` จาก backend.env สำรอง (ค่า DB host ถูกทับใน compose ให้แล้ว)
+- [x] 2.2 สร้าง `.env` — สุ่ม `MYSQL_ROOT_PASSWORD`, ใส่ DB_USER/DB_PASS ให้ตรงกับ api.env
 
 ### Phase 3 — ฐานข้อมูล + API (ข้อมูลชุดทดสอบ จาก dump 2026-12-04)
-- [ ] 3.1 `docker compose up -d mysql` → รอ healthy
-- [ ] 3.2 ถอดรหัส dump แล้ว import (pipe ตรง ไม่เขียนไฟล์ .sql ทิ้งไว้)
-- [ ] 3.3 ตรวจ 22 ตาราง + นับแถวตารางหลัก
-- [ ] 3.4 `docker compose up -d --build api` → `curl http://127.0.0.1:8040/health`
+- [x] 3.1 `docker compose up -d mysql` → รอ healthy
+- [x] 3.2 ถอดรหัส dump แล้ว import (pipe ตรง ไม่เขียนไฟล์ .sql ทิ้งไว้)
+- [x] 3.3 ตรวจ 22 ตาราง + นับแถวตารางหลัก
+- [x] 3.4 `docker compose up -d --build api` → `curl http://127.0.0.1:8040/health`
 
 ### Phase 4 — หน้าเว็บ + Cloudflare Tunnel  *(ต้องรู้ชื่อโดเมนที่จะใช้)*
 - [ ] 4.1 ตัดสินใจโดเมน: ใช้โดเมนใหม่แทน / คู่กับ loanspsc.com
@@ -58,6 +58,7 @@ EasyLoan เป็นชุดแยกของตัวเอง: project `eas
 
 ### Phase 7 — สลับใช้งานจริง (cutover) *นัดเวลานอกเวลาทำการ*
 - [ ] 7.1 ประกาศปิดปรับปรุง → หยุด API บน Hostinger VPS
+- [ ] 7.2a ตั้ง `LINE_REMINDER_ENABLED=true` ใน .env แล้ว `docker compose up -d api`
 - [ ] 7.2 dump ฐานข้อมูลล่าสุดจาก VPS → import ทับที่นี่
 - [ ] 7.3 Flommast sync agent: เปลี่ยนปลายทางมาที่ระบบใหม่
 - [ ] 7.4 LINE Developers: LIFF Endpoint URL + rich menu ของ LINE OA → โดเมนใหม่

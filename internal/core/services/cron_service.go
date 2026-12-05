@@ -50,13 +50,19 @@ func NewCronService(db *gorm.DB) *CronService {
 // Start starts the cron scheduler
 func (s *CronService) Start() {
 	// Send appointment reminders at 08:30 every day
-	_, err := s.cron.AddFunc("30 8 * * *", func() {
-		log.Println("🔔 Running appointment reminder job...")
-		s.SendAppointmentReminders()
-	})
-	if err != nil {
-		log.Printf("❌ Failed to add cron job: %v", err)
-		return
+	// LINE_REMINDER_ENABLED=false → ปิด (ใช้ตอนรันระบบทดสอบคู่กับ production กันสมาชิกได้ข้อความซ้ำ)
+	reminderOn := os.Getenv("LINE_REMINDER_ENABLED") != "false"
+	if reminderOn {
+		_, err := s.cron.AddFunc("30 8 * * *", func() {
+			log.Println("🔔 Running appointment reminder job...")
+			s.SendAppointmentReminders()
+		})
+		if err != nil {
+			log.Printf("❌ Failed to add cron job: %v", err)
+			return
+		}
+	} else {
+		log.Println("⏸️ Appointment reminders disabled (LINE_REMINDER_ENABLED=false)")
 	}
 
 	// Audit log retention (AUDIT_LOG_RETENTION_DAYS, ค่าเริ่มต้น 90 วัน) — ลบ log ที่เกินกำหนด ทุกวัน 03:15
@@ -65,7 +71,7 @@ func (s *CronService) Start() {
 	}
 
 	s.cron.Start()
-	log.Println("✅ Cron scheduler started (Appointment reminders at 08:30, audit purge at 03:15)")
+	log.Printf("✅ Cron scheduler started (appointment reminders 08:30: %v, audit purge 03:15)", reminderOn)
 }
 
 // DefaultAuditLogRetentionDays: พ.ร.บ.คอมพิวเตอร์ฯ ม.26 ให้ผู้ให้บริการเก็บข้อมูลจราจรไม่น้อยกว่า 90 วัน

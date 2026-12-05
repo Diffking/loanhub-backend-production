@@ -44,6 +44,7 @@ services:
       PROD_DB_HOST: mysql
       PROD_DB_PORT: "3306"
       TRUSTED_PROXIES: 172.30.40.0/24   # เชื่อ X-Real-IP จาก nginx ใน network นี้
+      LINE_REMINDER_ENABLED: ${LINE_REMINDER_ENABLED:-false}  # เปิดเป็น true ตอน cutover (Phase 7)
       TZ: Asia/Bangkok
     depends_on:
       mysql:

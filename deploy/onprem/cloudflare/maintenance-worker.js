@@ -15,6 +15,60 @@ const ORG = "สหกรณ์ออมทรัพย์สาธารณส�
 const API_MESSAGE =
   "ขออภัยในความไม่สะดวก ขณะนี้ระบบอยู่ระหว่างการปรับปรุงฐานข้อมูลและบริการ กรุณาเข้าใช้งานใหม่ภายหลัง";
 
+/**
+ * ตารางเวลาเปิดให้บริการ (เวลาไทย) — ตามเวลาเปิด/ปิดเครื่อง REMOT
+ * index 0 = อาทิตย์ … 6 = เสาร์; null = ปิดทั้งวัน
+ * ⚠️ ต้องยืนยันกับผู้ดูแลก่อนใช้จริง — ใช้คำนวณ "ระบบจะกลับมาให้บริการ วัน… เวลา…"
+ */
+const SCHEDULE = [
+  { open: "07:00", close: "23:00" }, // อาทิตย์
+  { open: "07:00", close: "23:00" }, // จันทร์
+  { open: "07:00", close: "23:00" }, // อังคาร
+  { open: "07:00", close: "23:00" }, // พุธ
+  { open: "07:00", close: "23:00" }, // พฤหัสบดี
+  { open: "07:00", close: "23:00" }, // ศุกร์
+  { open: "07:00", close: "23:00" }, // เสาร์
+];
+const BKK_OFFSET_MS = 7 * 3600 * 1000; // ไทยไม่มี DST
+
+const toMin = (hm) => { const [h, m] = hm.split(":").map(Number); return h * 60 + m; };
+
+/** เวลาเปิดครั้งถัดไป (Date) — null ถ้าตอนนี้อยู่ในเวลาให้บริการ (= ดับแบบไม่คาดคิด) */
+function nextOpening(now = new Date()) {
+  const bkk = new Date(now.getTime() + BKK_OFFSET_MS); // ใช้ getUTC* = เวลาไทย
+  const day = bkk.getUTCDay();
+  const nowMin = bkk.getUTCHours() * 60 + bkk.getUTCMinutes();
+  const today = SCHEDULE[day];
+  if (today && nowMin >= toMin(today.open) && nowMin < toMin(today.close)) return null;
+  for (let i = 0; i <= 7; i++) {
+    const s = SCHEDULE[(day + i) % 7];
+    if (!s) continue;
+    const openMin = toMin(s.open);
+    if (i === 0 && nowMin >= openMin) continue;
+    const midnightBkk = Date.UTC(bkk.getUTCFullYear(), bkk.getUTCMonth(), bkk.getUTCDate()) + i * 86400000;
+    return new Date(midnightBkk + openMin * 60000 - BKK_OFFSET_MS);
+  }
+  return null;
+}
+
+/** "วันพุธที่ 10 ธันวาคม 2569 เวลา 07.00 น." */
+function thaiDateTime(d) {
+  const date = d.toLocaleDateString("th-TH", {
+    timeZone: "Asia/Bangkok", weekday: "long", day: "numeric", month: "long", year: "numeric",
+  });
+  const time = d.toLocaleTimeString("en-GB", { timeZone: "Asia/Bangkok", hour: "2-digit", minute: "2-digit" }).replace(":", ".");
+  return { date, time: `${time} น.` };
+}
+
+/** "ทุกวัน 07.00 – 23.00 น." หรือรายวัน */
+function serviceHoursText() {
+  const fmt = (s) => `${s.open.replace(":", ".")} – ${s.close.replace(":", ".")} น.`;
+  const all = SCHEDULE.every((s) => s && s.open === SCHEDULE[0].open && s.close === SCHEDULE[0].close);
+  if (all) return `ทุกวัน เวลา ${fmt(SCHEDULE[0])}`;
+  const names = ["อา.", "จ.", "อ.", "พ.", "พฤ.", "ศ.", "ส."];
+  return [1, 2, 3, 4, 5, 6, 0].map((i) => `${names[i]} ${SCHEDULE[i] ? fmt(SCHEDULE[i]) : "ปิด"}`).join(" · ");
+}
+
 export default {
   async fetch(request) {
     let res;
@@ -30,6 +84,7 @@ export default {
 
 function maintenance(request) {
   const url = new URL(request.url);
+  const resume = nextOpening();
   const headers = {
     "Cache-Control": "no-store",
     "Retry-After": "300",
@@ -44,7 +99,11 @@ function maintenance(request) {
       headers["Vary"] = "Origin";
     }
     return new Response(
-      JSON.stringify({ success: false, maintenance: true, message: API_MESSAGE }),
+      JSON.stringify({
+        success: false, maintenance: true,
+        message: resume ? `${API_MESSAGE} (ระบบจะกลับมาให้บริการ${thaiDateTime(resume).date} เวลา ${thaiDateTime(resume).time})` : API_MESSAGE,
+        resume_at: resume ? resume.toISOString() : null,
+      }),
       { status: 503, headers: { ...headers, "Content-Type": "application/json; charset=utf-8" } },
     );
   }
@@ -54,14 +113,20 @@ function maintenance(request) {
     return new Response("Service temporarily unavailable", { status: 503, headers });
   }
   const isAdmin = url.hostname.startsWith("admin.");
-  return new Response(page(isAdmin), {
+  return new Response(page(isAdmin, resume), {
     status: 503,
     headers: { ...headers, "Content-Type": "text/html; charset=utf-8" },
   });
 }
 
-function page(isAdmin) {
+function page(isAdmin, resume) {
   const audience = isAdmin ? "เจ้าหน้าที่และผู้ดูแลระบบ" : "สมาชิก";
+  const r = resume ? thaiDateTime(resume) : null;
+  const resumeHtml = r
+    ? `<div class="resume"><span class="resume-label">ระบบจะกลับมาให้บริการอีกครั้ง</span>
+        <span class="resume-date">${r.date}</span><span class="resume-time">เวลา ${r.time}</span></div>`
+    : `<div class="resume"><span class="resume-label">ระบบจะกลับมาให้บริการ</span>
+        <span class="resume-date">โดยเร็วที่สุด</span><span class="resume-time">เจ้าหน้าที่กำลังดำเนินการแก้ไข</span></div>`;
   return `<!DOCTYPE html>
 <html lang="th">
 <head>
@@ -121,6 +186,13 @@ function page(isAdmin) {
   h2{font-size:19px;font-weight:600;color:var(--teal-600);line-height:1.5;margin:4px 0 14px}
   p{font-size:16.5px;color:var(--muted)}
   p+p{margin-top:10px}
+  .resume{margin:20px auto 0;max-width:380px;display:flex;flex-direction:column;gap:2px;padding:14px 18px;
+    border-radius:16px;background:linear-gradient(135deg,#0d9488,#06b6d4);color:#fff;
+    box-shadow:0 12px 28px -14px rgba(13,148,136,.7);animation:rise .8s .2s cubic-bezier(.2,.8,.2,1) both}
+  .resume-label{font-size:13.5px;opacity:.9}
+  .resume-date{font-size:19px;font-weight:700;line-height:1.45}
+  .resume-time{font-size:16px;font-weight:600}
+  p.hours{margin-top:12px;font-size:14px;color:#6b8a87}
   .org{margin-top:22px;padding-top:18px;border-top:1px solid var(--line);font-size:15px;color:var(--ink)}
   .org strong{font-weight:600}
 
@@ -169,7 +241,8 @@ function page(isAdmin) {
   <h2>ระบบอยู่ระหว่างการปรับปรุง<wbr>ฐานข้อมูลและบริการ</h2>
   <p>ขณะนี้ระบบสินเชื่อ EasyLoan ปิดให้บริการชั่วคราว เพื่อดำเนินการบำรุงรักษาและปรับปรุงฐานข้อมูล
      อันเป็นการเพิ่มประสิทธิภาพและความมั่นคงปลอดภัยในการให้บริการแก่${audience}</p>
-  <p>ท่านจะสามารถเข้าใช้งานได้ตามปกติเมื่อการดำเนินการแล้วเสร็จ</p>
+  ${resumeHtml}
+  <p class="hours">เวลาให้บริการระบบ: ${serviceHoursText()}</p>
 
   <div class="status" aria-live="polite"><span class="dots"><i></i><i></i><i></i></span><span id="st">ระบบจะตรวจสอบและเชื่อมต่อให้โดยอัตโนมัติ</span></div>
   <div class="retry"><button type="button" onclick="location.reload()">ลองเข้าใช้งานอีกครั้ง</button></div>

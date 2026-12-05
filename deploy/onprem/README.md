@@ -60,9 +60,17 @@ EasyLoan เป็นชุดแยกของตัวเอง: project `eas
 - [x] 5.3 ตรวจ IP จริงใน audit log — `auth.liff_login` บันทึก IP สาธารณะ (IPv6) ไม่ใช่ 172.30.40.x; API ไม่มี 4xx/5xx
 
 ### Phase 6 — งานอัตโนมัติ (แทน crontab บน VPS)
-- [ ] 6.1 สำรองฐานข้อมูลทุกวัน 02:00 (เข้ารหัสเหมือนเดิม) → เก็บนอกเครื่องด้วย
-- [ ] 6.2 เช็กเว็บล่มทุก 5 นาที → แจ้ง LINE
-- [ ] 6.3 Docker Desktop เปิดเองตอนบูต + UPS
+container `easyloan-ops` (image mysql:8.0, `ops/ops-loop.sh`) — log: `docker logs easyloan-ops`
+- [x] 6.1 สำรองฐานข้อมูลทุกวัน 02:00 ด้วย `scripts/ops/db-backup.sh` ตัวเดิม (เข้ารหัส + ตรวจถอดรหัสได้ + เก็บ 14 ชุด
+      + แจ้ง LINE เมื่อพลาด) → `EasyLoan/Backup/db-daily/` (เปลี่ยนได้ด้วย `BACKUP_HOST_DIR` ใน .env) — ทดสอบผ่าน 2026-12-05
+- [ ] 6.1b ส่งสำเนาไฟล์สำรองออกนอกเครื่อง (NAS / เครื่องอื่น / cloud) — ยังไม่ทำ
+- [x] 6.2 เช็กเว็บล่มทุก 5 นาที (`ops/uptime-check.sh`) → LINE ถึง `ALERT_LINE_TO` เฉพาะตอนสถานะเปลี่ยน;
+      ถ้าภายนอกพังจะตรวจภายใน Docker ต่อเพื่อบอกว่าเป็นที่ Cloudflare หรือที่เครื่องนี้ — ทดสอบจำลองผ่าน
+- [ ] 6.2b ตัวเฝ้าจากภายนอก (ถ้าเครื่อง REMOT ดับทั้งเครื่อง ops ก็ดับด้วย) — เช่น Cloudflare Health Check / UptimeRobot
+- [x] 6.3 Docker Desktop AutoStart=True + Windows AutoAdminLogon=1 (ตรวจ 2026-12-05) — container ทุกตัว `restart: unless-stopped`
+- [ ] 6.3b UPS (ผู้ใช้ตรวจฮาร์ดแวร์)
+
+หมายเหตุ: ไฟล์ `.sh` ต้องเป็น LF — `.gitattributes` บังคับไว้แล้ว (เครื่องนี้ `core.autocrlf=true`)
 
 ### Phase 7 — สลับใช้งานจริง (cutover) *นัดเวลานอกเวลาทำการ*
 - [ ] 7.1 ประกาศปิดปรับปรุง → หยุด API บน Hostinger VPS

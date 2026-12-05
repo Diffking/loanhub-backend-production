@@ -24,6 +24,7 @@ set -uo pipefail
 ENV_FILE="${ENV_FILE:-/var/www/loaneasy/.env}"
 BACKUP_DIR="${BACKUP_DIR:-/root/db-backups}"
 KEEP="${KEEP:-14}"
+# DB_HOST / DB_PORT (ถ้าตั้ง) ทับ PROD_DB_HOST/PORT ใน .env — ใช้ใน container ops ของ deploy/onprem
 
 # shellcheck source=/dev/null
 . "$(dirname "$0")/../lib/line-notify.sh"
@@ -52,7 +53,7 @@ export BACKUP_PASSPHRASE="$PASSPHRASE"
 
 # dump → gzip → encrypt (ไม่เขียน plaintext ลงดิสก์เลย)
 if ! timeout 900 mysqldump --single-transaction --no-tablespaces --quick \
-      -h"$(g PROD_DB_HOST)" -P"$(g PROD_DB_PORT)" -u"$(g PROD_DB_USER)" "$DB_NAME" 2>/tmp/dumperr \
+      -h"${DB_HOST:-$(g PROD_DB_HOST)}" -P"${DB_PORT:-$(g PROD_DB_PORT)}" -u"$(g PROD_DB_USER)" "$DB_NAME" 2>/tmp/dumperr \
       | gzip -9 \
       | openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass env:BACKUP_PASSPHRASE -out "$OUT"; then
   rm -f "$OUT"

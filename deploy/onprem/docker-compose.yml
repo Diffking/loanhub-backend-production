@@ -74,6 +74,31 @@ services:
       - "127.0.0.1:8041:80"     # ทดสอบจากเครื่องนี้ (ส่ง Host: admin./user./api. ...)
     networks: [easyloan]
 
+  ops:                          # งานอัตโนมัติ: เช็กเว็บล่มทุก 5 นาที + สำรองฐานข้อมูล 02:00 (ops/ops-loop.sh)
+    image: mysql:8.0            # มี mysqldump ตรงรุ่น + bash/curl/openssl ครบ ไม่ต้อง build
+    container_name: easyloan-ops
+    restart: unless-stopped
+    entrypoint: ["bash", "/ops/ops-loop.sh"]
+    environment:
+      ENV_FILE: /run/api.env    # db-backup.sh / line-notify.sh อ่านค่าจากไฟล์นี้
+      DB_HOST: mysql
+      DB_PORT: "3306"
+      BACKUP_DIR: /backups
+      KEEP: "14"
+      DOMAIN: easyloanspsc.org
+      STATE_DIR: /state
+      TZ: Asia/Bangkok
+    volumes:
+      - ./api.env:/run/api.env:ro
+      - ./ops:/ops:ro
+      - ../../scripts:/scripts:ro
+      - ${BACKUP_HOST_DIR:-../../../Backup/db-daily}:/backups
+      - ops-state:/state
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks: [easyloan]
+
   cloudflared:
     image: cloudflare/cloudflared:2026.11.1
     container_name: easyloan-cloudflared
@@ -86,6 +111,8 @@ services:
     networks: [easyloan]
 
 volumes:
+  ops-state:
+    name: easyloan-ops-state
   mysql-data:
     name: easyloan-mysql-data
 

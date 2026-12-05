@@ -72,6 +72,8 @@ container `easyloan-ops` (image mysql:8.0, `ops/ops-loop.sh`) — log: `docker l
       route เฉพาะ admin./user. (ไม่ครอบ api — ประหยัดโควตาฟรี 100k/วัน ที่ใช้ร่วมกับ officer) — ทดสอบหยุด tunnel ได้ 503 + หน้าประกาศ (2026-12-05)
 - [x] 6.3 Docker Desktop AutoStart=True + Windows AutoAdminLogon=1 (ตรวจ 2026-12-05) — container ทุกตัว `restart: unless-stopped`
 - [ ] 6.3b UPS (ผู้ใช้ตรวจฮาร์ดแวร์)
+- [x] 6.5 สแกนความปลอดภัย: `ops/security-scan.ps1` → `security/host-scan.json` → หน้า admin "ตรวจความปลอดภัย"
+      task `EasyLoan-SecurityScan` ทุกวัน 09:00 (ลงทะเบียน 2026-12-05) — ดู HOSTING.md ข้อ 8.1
 
 หมายเหตุ: ไฟล์ `.sh` ต้องเป็น LF — `.gitattributes` บังคับไว้แล้ว (เครื่องนี้ `core.autocrlf=true`)
 

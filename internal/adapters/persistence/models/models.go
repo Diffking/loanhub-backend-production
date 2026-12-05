@@ -634,6 +634,8 @@ func AutoMigrate(db *gorm.DB) error {
 		&PDPASetting{},
 		// Security: audit log
 		&AuditLog{},
+		// Security: ตรวจความปลอดภัย (วันที่พบแต่ละข้อ)
+		&SecurityFinding{},
 	)
 }
 

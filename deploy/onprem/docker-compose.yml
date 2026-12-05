@@ -51,6 +51,8 @@ services:
     depends_on:
       mysql:
         condition: service_healthy
+    volumes:
+      - ./security:/security:ro # ผลสแกนเครื่อง (ops/security-scan.ps1) → หน้า "ตรวจความปลอดภัย"
     ports:
       - "127.0.0.1:8040:3000"   # ทดสอบตรงจากเครื่องนี้เท่านั้น
     healthcheck:

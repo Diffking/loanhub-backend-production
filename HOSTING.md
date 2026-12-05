@@ -131,7 +131,19 @@ openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in <ไฟล์.sql.gz.enc> -
 - audit log (PDPA): บันทึกว่าใครดู/แก้อะไร, ดูได้เฉพาะ `AUDIT_VIEWER_MEMB_NOS`, เก็บ 90 วัน
 - frontend admin ปิดบังเลขบัตร/เบอร์/เลขบัญชีบนจอเป็นค่าเริ่มต้น
 - ความเสี่ยงที่ผู้ใช้ยอมรับไว้: OTP ลงทะเบียนแสดงบนจอ (ถามก่อนเปลี่ยน)
-- ค้างตรวจ: commit `d131bb8` คง body fallback ของ `/auth/refresh` ไว้ถึง 2026-10-02 — เลยกำหนดแล้ว ถอดออกได้ (ตรวจโค้ดก่อน)
+- `/auth/refresh` รับ refresh token จาก cookie เท่านั้น (ถอด body fallback 2026-12-05)
+
+### 8.1 ระบบตรวจความปลอดภัย (2026-12-05)
+
+เว็บเจ้าหน้าที่ เมนู **ตรวจความปลอดภัย** (`/admin/security`, สิทธิ์เดียวกับ audit log) ← `GET /api/v1/admin/security-checks`
+- API ตรวจเอง (`internal/core/services/security_service.go`): ค่าตั้ง (SEC-A..), สัญญาณในฐานข้อมูล (SEC-D.. เดารหัส, ดึงข้อมูลสมาชิกผิดปกติ),
+  ความเสี่ยงที่ยอมรับไว้ (SEC-U01 OTP บนจอ, SEC-B02 passphrase ที่เดียว, SEC-N02 โดเมนเก่า) ทบทวนทุก 180 วัน
+- เครื่อง REMOT: `deploy/onprem/ops/security-scan.ps1` (task `EasyLoan-SecurityScan` ทุกวัน 09:00) → `deploy/onprem/security/host-scan.json`
+  (mount เข้า api ที่ `/security`, ไม่เก็บใน git): สำรองข้อมูล, Docker ports, ไฟล์ลับใน git, Defender/Firewall/Windows Update/RDP,
+  govulncheck + npm audit, security headers, swagger. พบข้อวิกฤต/สูงใหม่ → LINE ถึง `ALERT_LINE_TO`
+- เกณฑ์: วิกฤต 24 ชม. · สูง 7 วัน · กลาง 30 วัน · ต่ำ 90 วัน (นับจากวันที่พบครั้งแรก — ตาราง `security_findings`)
+- ดำเนินการ: แต่ละข้อมีคำสั่ง PowerShell ให้คัดลอกไปรัน หรือคัดลอก `SEC-xxx ok` ไปสั่ง Claude (ดู `../CLAUDE.md`)
+- เพิ่มข้อตรวจใหม่: ใน Go ถ้าดูได้จาก API/DB, ใน ps1 ถ้าต้องดูเครื่อง — รหัสห้ามซ้ำ
 
 ## 9. Checklist ทุกครั้งที่ build/deploy
 

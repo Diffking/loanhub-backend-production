@@ -167,6 +167,16 @@ func Setup(app *fiber.App, db *gorm.DB, cfg *config.Config) {
 		auditHandler.List,
 	)
 
+	// Security: ตรวจความปลอดภัย (สิทธิ์เดียวกับ audit log — ข้อมูลโครงสร้างระบบ)
+	securityHandler := handlers.NewSecurityHandler(services.NewSecurityService(db, cfg))
+	apiV1.Get("/admin/security-checks",
+		middleware.AuthMiddleware(cfg),
+		middleware.AdminOnly(),
+		middleware.AuditViewerOnly(cfg),
+		audit("security.view"),
+		securityHandler.Report,
+	)
+
 	// API v2 group (Mobile-optimized)
 	apiV2 := app.Group("/api/v2")
 	setupAPIV2Routes(apiV2, mobileHandler, cfg)

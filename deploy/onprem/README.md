@@ -44,9 +44,9 @@ EasyLoan เป็นชุดแยกของตัวเอง: project `eas
       ⚠️ `dist/` ตอนนี้ชี้ API ใหม่ — ถ้าต้อง hotfix ขึ้น Hostinger ให้ build ใหม่แบบไม่ตั้งตัวแปร
 - [x] 4.3 `docker compose up -d web` → ตรวจแล้ว: admin/user/api 200, โดเมนอื่น 404, index no-cache,
       assets immutable, asset ไม่มี = 404, IP จริงจาก CF-Connecting-IP, CORS โดเมนใหม่
-- [ ] 4.4 (ผู้ใช้) Cloudflare Zero Trust → สร้าง Tunnel `easyloan` → Public hostnames
+- [x] 4.4 (ผู้ใช้) Cloudflare Zero Trust → สร้าง Tunnel `easyloan` → Public hostnames
       `api.` / `admin.` / `user.easyloanspsc.org` ทั้งหมดชี้ไป `http://easyloan-web:80` → ส่ง token มาใส่ `.env`
-- [ ] 4.5 `docker compose --profile tunnel up -d`
+- [x] 4.5 `docker compose --profile tunnel up -d` — tunnel `easyloan` (53e93202…) 4 connections; ทดสอบภายนอกผ่านครบ 3 โดเมน (2026-12-05)
 - [x] 4.6 `api.env`: `ALLOWED_ORIGINS`, `LINE_CALLBACK_URL` → โดเมนใหม่; `WEB_APP_URL=https://user.easyloanspsc.org`
       (ค่าเดียว — เดิมเป็นรายการคั่น `,` ทำให้ลิงก์ในการ์ดแจ้งนัดหมายเสีย)
 - [ ] 4.7 (ผู้ใช้) LINE Developers → channel LINE Login เดิม → เพิ่ม LIFF app ทดสอบ 2 ตัว

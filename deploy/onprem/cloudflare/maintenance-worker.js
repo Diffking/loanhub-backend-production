@@ -60,15 +60,6 @@ function thaiDateTime(d) {
   return { date, time: `${time} น.` };
 }
 
-/** "ทุกวัน 07.00 – 23.00 น." หรือรายวัน */
-function serviceHoursText() {
-  const fmt = (s) => `${s.open.replace(":", ".")} – ${s.close.replace(":", ".")} น.`;
-  const all = SCHEDULE.every((s) => s && s.open === SCHEDULE[0].open && s.close === SCHEDULE[0].close);
-  if (all) return `ทุกวัน เวลา ${fmt(SCHEDULE[0])}`;
-  const names = ["อา.", "จ.", "อ.", "พ.", "พฤ.", "ศ.", "ส."];
-  return [1, 2, 3, 4, 5, 6, 0].map((i) => `${names[i]} ${SCHEDULE[i] ? fmt(SCHEDULE[i]) : "ปิด"}`).join(" · ");
-}
-
 export default {
   async fetch(request) {
     let res;
@@ -120,13 +111,12 @@ function maintenance(request) {
 }
 
 function page(isAdmin, resume) {
-  const audience = isAdmin ? "เจ้าหน้าที่และผู้ดูแลระบบ" : "สมาชิก";
-  const r = resume ? thaiDateTime(resume) : null;
+    const r = resume ? thaiDateTime(resume) : null;
   const resumeHtml = r
-    ? `<div class="resume"><span class="resume-label">ระบบจะกลับมาให้บริการอีกครั้ง</span>
+    ? `<div class="resume"><span class="resume-label">เปิดให้บริการอีกครั้ง</span>
         <span class="resume-date">${r.date}</span><span class="resume-time">เวลา ${r.time}</span></div>`
-    : `<div class="resume"><span class="resume-label">ระบบจะกลับมาให้บริการ</span>
-        <span class="resume-date">โดยเร็วที่สุด</span><span class="resume-time">เจ้าหน้าที่กำลังดำเนินการแก้ไข</span></div>`;
+    : `<div class="resume"><span class="resume-label">เปิดให้บริการอีกครั้ง</span>
+        <span class="resume-date">โดยเร็วที่สุด</span></div>`;
   return `<!DOCTYPE html>
 <html lang="th">
 <head>
@@ -183,7 +173,7 @@ function page(isAdmin, resume) {
   .badge{display:inline-block;font-size:13px;font-weight:600;letter-spacing:.3px;color:var(--teal-700);
     background:#ccfbf1;border-radius:999px;padding:4px 14px;margin-bottom:14px}
   h1{font-size:28px;font-weight:700;color:var(--teal-900);line-height:1.4}
-  h2{font-size:19px;font-weight:600;color:var(--teal-600);line-height:1.5;margin:4px 0 14px}
+  h2{font-size:18px;font-weight:500;color:var(--teal-600);line-height:1.5;margin:2px 0 4px}
   p{font-size:16.5px;color:var(--muted)}
   p+p{margin-top:10px}
   .resume{margin:20px auto 0;max-width:380px;display:flex;flex-direction:column;gap:2px;padding:14px 18px;
@@ -193,7 +183,7 @@ function page(isAdmin, resume) {
   .resume-date{font-size:19px;font-weight:700;line-height:1.45}
   .resume-time{font-size:16px;font-weight:600}
   p.hours{margin-top:12px;font-size:14px;color:#6b8a87}
-  .org{margin-top:22px;padding-top:18px;border-top:1px solid var(--line);font-size:15px;color:var(--ink)}
+  .org{margin-top:24px;padding-top:16px;border-top:1px solid var(--line);font-size:15px;color:var(--ink)}
   .org strong{font-weight:600}
 
   .status{margin-top:22px;max-width:100%;display:inline-flex;text-align:left;align-items:center;gap:10px;font-size:14px;color:var(--teal-700);
@@ -236,19 +226,12 @@ function page(isAdmin, resume) {
     </g>
   </svg>
 
-  <span class="badge">EasyLoan · ประกาศจากระบบ</span>
   <h1>ขออภัยในความไม่สะดวก</h1>
-  <h2>ระบบอยู่ระหว่างการปรับปรุง<wbr>ฐานข้อมูลและบริการ</h2>
-  <p>ขณะนี้ระบบสินเชื่อ EasyLoan ปิดให้บริการชั่วคราว เพื่อดำเนินการบำรุงรักษาและปรับปรุงฐานข้อมูล
-     อันเป็นการเพิ่มประสิทธิภาพและความมั่นคงปลอดภัยในการให้บริการแก่${audience}</p>
+  <h2>ระบบอยู่ระหว่างปรับปรุงฐานข้อมูล</h2>
   ${resumeHtml}
-  <p class="hours">เวลาให้บริการระบบ: ${serviceHoursText()}</p>
-
-  <div class="status" aria-live="polite"><span class="dots"><i></i><i></i><i></i></span><span id="st">ระบบจะตรวจสอบและเชื่อมต่อให้โดยอัตโนมัติ</span></div>
-  <div class="retry"><button type="button" onclick="location.reload()">ลองเข้าใช้งานอีกครั้ง</button></div>
-
-  <div class="org"><strong>${ORG}</strong><br>ขออภัยในความไม่สะดวกมา ณ โอกาสนี้ และขอขอบพระคุณที่ท่านใช้บริการ</div>
-  <div class="foot">EasyLoan — ระบบสินเชื่อสหกรณ์ออมทรัพย์</div>
+  <div class="status" aria-live="polite"><span class="dots"><i></i><i></i><i></i></span><span id="st">ตรวจสอบอัตโนมัติ</span></div>
+  <div class="retry"><button type="button" onclick="location.reload()">ลองอีกครั้ง</button></div>
+  <div class="org">${ORG}</div>
 </main>
 <script>
   // ตรวจทุก 30 วินาที — ถ้าระบบกลับมา (ไม่มี header ปิดปรับปรุง) โหลดหน้าระบบให้เอง
@@ -256,7 +239,7 @@ function page(isAdmin, resume) {
     var st=document.getElementById('st');
     function probe(){
       fetch(location.href,{cache:'no-store',headers:{'Accept':'text/html'}}).then(function(r){
-        if(r.ok && !r.headers.get('X-EasyLoan-Maintenance')){st.textContent='ระบบพร้อมให้บริการแล้ว กำลังเข้าสู่ระบบ…';setTimeout(function(){location.reload()},800);}
+        if(r.ok && !r.headers.get('X-EasyLoan-Maintenance')){st.textContent='ระบบพร้อมแล้ว กำลังเข้าสู่ระบบ…';setTimeout(function(){location.reload()},800);}
       }).catch(function(){});
     }
     setInterval(probe,30000);

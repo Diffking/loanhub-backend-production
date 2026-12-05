@@ -55,8 +55,8 @@ EasyLoan เป็นชุดแยกของตัวเอง: project `eas
       (production: admin `2008944641-AEUHmSWl`, user `2008944602-9ZeFomU2` → ยังชี้ loanspsc.com)
 
 ### Phase 5 — ทดสอบจริง (ยังไม่ประกาศใช้)
-- [ ] 5.1 เว็บเจ้าหน้าที่: ✅ login (ADMIN) + Dashboard 2026-12-05 · เหลือ: รายการคำขอ, พิมพ์เอกสาร, รายงาน, audit log
-- [ ] 5.2 LIFF ทดสอบ: ✅ login เว็บสมาชิก (เบราว์เซอร์) 2026-12-05 · เหลือ: เปิดจากแอป LINE บนมือถือ, โปรไฟล์, PDPA/consent
+- [x] 5.1 เว็บเจ้าหน้าที่: login (ADMIN), Dashboard, รายการคำขอ, พิมพ์เอกสาร, รายงาน, audit log — ผู้ใช้ยืนยัน 2026-12-05
+- [x] 5.2 เว็บสมาชิก: login, เปิดจากแอป LINE บนมือถือ, โปรไฟล์, PDPA/consent — ผู้ใช้ยืนยัน 2026-12-05
 - [x] 5.3 ตรวจ IP จริงใน audit log — `auth.liff_login` บันทึก IP สาธารณะ (IPv6) ไม่ใช่ 172.30.40.x; API ไม่มี 4xx/5xx
 
 ### Phase 6 — งานอัตโนมัติ (แทน crontab บน VPS)

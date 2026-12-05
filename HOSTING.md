@@ -103,7 +103,7 @@ curl -s https://api.easyloanspsc.org/health
 ใน easyloan-ops (`deploy/onprem/ops/ops-loop.sh`, log: `docker logs easyloan-ops`):
 - ทุก 5 นาที `ops/uptime-check.sh` — ตรวจภายนอก ถ้าพังตรวจภายในต่อ บอกว่าพังที่ Cloudflare หรือที่เครื่องนี้; LINE ถึง `ALERT_LINE_TO` เฉพาะตอนสถานะเปลี่ยน
 - 22:30 `scripts/ops/db-backup.sh` → `D:\File_Docker\EasyLoan\Backup\db-daily\` (เข้ารหัส, ตรวจถอดได้, เก็บ 14 ชุด, พลาดแจ้ง LINE)
-- สำเนาออกนอกเครื่อง: `ops/offsite-copy.ps1` → `G:My DriveasyLoan-backupdb-daily` (task `EasyLoan-OffsiteBackup` 22:45, เก็บ 60 วัน)
+- สำเนาออกนอกเครื่อง: `ops/offsite-copy.ps1` → `G:\My Drive\EasyLoan-backup\db-daily` (task `EasyLoan-OffsiteBackup` 22:45, เก็บ 60 วัน)
 
 Cloudflare Worker `easyloan-maintenance` (`deploy/onprem/cloudflare/`, deploy: `npx wrangler deploy`):
 - route admin./user. — เครื่องดับ/tunnel ขาด → หน้าประกาศปิดปรับปรุง บอกเวลาเปิดตามตารางข้อ 2 (วันหยุดใน `HOLIDAYS` อัปเดตปีละครั้ง)

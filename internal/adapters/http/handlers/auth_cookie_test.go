@@ -23,7 +23,8 @@ func TestRefreshTokenFromRequest(t *testing.T) {
 	}{
 		{"cookie only", "from-cookie", "", "from-cookie"},
 		{"cookie wins over body", "from-cookie", `{"refresh_token":"from-body"}`, "from-cookie"},
-		{"body fallback (old frontend)", "", `{"refresh_token":" from-body "}`, "from-body"},
+		// body fallback ถอดออก 2026-12-05 — token ใน body ต้องถูกปฏิเสธ
+		{"body ignored (fallback removed)", "", `{"refresh_token":"from-body"}`, ""},
 		{"nothing", "", "", ""},
 		{"bad body", "", `not-json`, ""},
 	}

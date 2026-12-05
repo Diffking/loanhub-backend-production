@@ -27,10 +27,23 @@ $checks   = New-Object System.Collections.ArrayList
 
 function Add-Check {
   param($Code, $Title, $System, $Severity, $Status, $Detail, $Fix, $PowerShell = "")
-  [void]$checks.Add([ordered]@{
+  $c = [ordered]@{
     code = $Code; title = $Title; system = $System; severity = $Severity; status = $Status
     detail = "$Detail"; fix = $Fix; powershell = $PowerShell
-  })
+  }
+  # ความเสี่ยงที่ผู้ดูแลยอมรับไว้ (ตั้ง $script:Accept ก่อนเรียก) — ทบทวนทุก 180 วัน; เลยรอบ = กลับมาเป็น warn
+  if ($script:Accept -and $Status -eq "fail") {
+    $review = (Get-Date $script:Accept.Decided).AddDays(180)
+    $c.decision = $script:Accept.Decision
+    $c.due_at = $review.ToString("yyyy-MM-ddT00:00:00zzz")
+    if ((Get-Date) -gt $review) {
+      $c.status = "warn"; $c.overdue = $true
+      $c.detail += " — ถึงรอบทบทวนการยอมรับความเสี่ยงแล้ว"
+    } else { $c.status = "accepted" }
+  }
+  $script:Accept = $null
+  [void]$checks.Add($c)
+  $Status = $c.status
   Write-Output ("[{0,-8}] {1} {2} — {3}" -f $Status, $Code, $Title, $Detail)
 }
 
@@ -156,7 +169,13 @@ if ($hf) {
   $fix = "เปิด Settings → Windows Update → Check for updates (ทำช่วงเย็นวันศุกร์ เพราะอาจต้องรีสตาร์ต — เครื่องนี้รัน Officer ด้วย)"
   if ($win10Eol) {
     $detail += " — Windows 10 หมดการสนับสนุนแล้ว (14 ต.ค. 2568) ไม่มีแพตช์ความปลอดภัยใหม่"
-    $fix = "ลงทะเบียน Extended Security Updates (ESU, ฟรีปีแรกเมื่อ sync การตั้งค่ากับบัญชี Microsoft) หรืออัปเกรดเป็น Windows 11 (ตรวจว่าเครื่องรองรับ) — ทำนอกเวลาทำการ เพราะทุกระบบบนเครื่องนี้หยุดระหว่างอัปเดต"
+    $fix = "ถ้าจะอัปเดต: เย็นวันศุกร์ เปิด Windows Update ชั่วคราว (ESU) → อัปเดต → แก้ rdpwrap.ini ให้ตรง termsrv.dll รุ่นใหม่ → ตรวจด้วย RDPConf.exe + ให้ pc1/pc2 ลองเข้า → ปิด Windows Update กลับ (ไม่อัปเกรด Windows 11)"
+  }
+  # ผู้ดูแลยอมรับความเสี่ยง 2026-12-05: ปิด Windows Update ไว้โดยตั้งใจ เพราะอัปเดตทำให้ RDP Wrapper (ผู้ใช้หลายคนพร้อมกัน) ใช้ไม่ได้
+  # ทดสอบขั้นตอนอัปเดตกับโปรเจกต์/เครื่องอื่นก่อน — ถ้าเลิกยอมรับ ให้ลบบรรทัด $script:Accept นี้
+  $script:Accept = @{
+    Decided  = "2026-12-05"
+    Decision = "ผู้ดูแลตัดสินใจ 2026-12-05: ไม่อัปเกรด Windows 11 และคงการปิด Windows Update ไว้ เพราะการอัปเดตทำให้ RDP Wrapper (pc1/pc2/car ใช้งานพร้อมกัน) ใช้ไม่ได้ — ชดเชยด้วย Defender อัปเดตทุกวัน, Firewall, ไม่เปิดพอร์ตออกนอกเครื่อง (Cloudflare Tunnel), RDP บังคับ NLA; ผู้ดูแลจะทดสอบขั้นตอนอัปเดตกับโปรเจกต์อื่นก่อน"
   }
   Add-Check "SEC-H07" "Windows ได้รับอัปเดตความปลอดภัยสม่ำเสมอ" "server" $(if ($win10Eol) { "high" } else { "medium" }) `
     $(if ($days -le 60) { "pass" } else { "fail" }) $detail $fix "start ms-settings:windowsupdate"

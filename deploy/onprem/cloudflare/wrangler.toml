@@ -15,3 +15,14 @@ routes = [
   { pattern = "admin.easyloanspsc.org/*", zone_name = "easyloanspsc.org" },
   { pattern = "user.easyloanspsc.org/*",  zone_name = "easyloanspsc.org" },
 ]
+
+# ตัวเฝ้าระบบ (watchdog ใน maintenance-worker.js) — ตรวจ api ทุก 5 นาที แจ้ง LINE เมื่อล่ม/กลับมา
+# secrets (ไม่อยู่ใน git) ตั้งจาก ../api.env — ผู้ดูแลรันเอง (ค่าลับไม่ผ่านแชท):
+#   grep '^LINE_CHANNEL_ACCESS_TOKEN=' ../api.env | cut -d= -f2- | tr -d '\r\n' | npx wrangler secret put LINE_TOKEN
+#   grep '^ALERT_LINE_TO=' ../api.env | cut -d= -f2- | tr -d '\r\n' | npx wrangler secret put ALERT_LINE_TO
+[triggers]
+crons = ["*/5 * * * *"]
+
+[[kv_namespaces]]
+binding = "STATE"
+id = "1b949dfd230e475c814a780713447041"

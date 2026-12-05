@@ -1,13 +1,18 @@
 /**
  * EasyLoan — Cloudflare Worker หน้าประกาศปิดปรับปรุง
  *
- * วางหน้า admin. / user. / api.easyloanspsc.org (Workers Routes: <host>/*)
+ * Routes: admin. / user.easyloanspsc.org/* (ดู wrangler.toml — ไม่ครอบ api. เพื่อประหยัดโควตา)
  * ปกติ: ส่งต่อ request ไปเครื่อง REMOT ผ่าน Tunnel ตามเดิม (ไม่แก้อะไร)
  * เครื่องดับ / Tunnel ขาด (Cloudflare ตอบ 502–504, 52x, 530/1033):
  *   - หน้าเว็บ → หน้าประกาศ (ภาษาไทย ทางการ + ภาพเคลื่อนไหว) ตรวจทุก 30 วิ กลับมาแล้วโหลดระบบให้เอง
  *   - api.   → JSON 503 { success:false, message }
  *
- * แก้ไข: แก้ไฟล์นี้ใน repo แล้ววางทับใน Cloudflare Dashboard → Workers & Pages → easyloan-maintenance → Edit code
+ * ตัวเฝ้าระบบจากภายนอก (cron ทุก 5 นาที — แทน UptimeRobot):
+ *   ตรวจ https://api.easyloanspsc.org/health → ล่มติดกัน 2 รอบ = แจ้ง LINE ถึง ALERT_LINE_TO, กลับมา = แจ้งอีกครั้ง
+ *   ช่วงปิดเครื่องตามตาราง (nextOpening) ไม่แจ้ง · เลย 08:00 แล้วยังไม่ขึ้น = เตือนให้เปิดเครื่อง
+ *   ต้องมี: KV binding STATE, secrets LINE_TOKEN + ALERT_LINE_TO (wrangler secret put)
+ *
+ * แก้ไข: แก้ไฟล์นี้ใน repo แล้ว deploy ในโฟลเดอร์นี้: npx wrangler deploy
  */
 
 const DOWN_STATUSES = new Set([502, 503, 504, 520, 521, 522, 523, 524, 525, 526, 527, 530]);
@@ -72,7 +77,73 @@ export default {
     if (DOWN_STATUSES.has(res.status)) return maintenance(request);
     return res;
   },
+
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(watchdog(env));
+  },
 };
+
+// ── ตัวเฝ้าระบบ (cron) ─────────────────────────────────────────────────────
+const HEALTH_URL = "https://api.easyloanspsc.org/health";
+const FAILS_TO_ALERT = 2;     // ล่มติดกันกี่รอบ (รอบละ 5 นาที) ถึงจะแจ้ง — กันแจ้งเพราะสะดุดชั่วคราว
+const MORNING_GRACE_FAILS = 6; // เช้าหลังปิดเครื่องตามตาราง: รอ ~30 นาที (ถึง ~08:30) ก่อนเตือนว่ายังไม่เปิดเครื่อง
+
+async function watchdog(env, now = new Date()) {
+  if (!env.STATE) return;
+  let up = false, detail = "";
+  try {
+    const r = await fetch(HEALTH_URL, { cf: { cacheTtl: 0 }, signal: AbortSignal.timeout(10000) });
+    up = r.ok;
+    detail = `HTTP ${r.status}`;
+  } catch (e) {
+    detail = String((e && e.message) || e).slice(0, 80);
+  }
+
+  const prev = (await env.STATE.get("watch", "json")) || { state: "up", fails: 0, since: now.getTime() };
+  const save = (v) => env.STATE.put("watch", JSON.stringify(v));
+  const at = thaiDateTime(now).time;
+
+  if (up) {
+    if (prev.state === "down") {
+      const mins = Math.round((now.getTime() - prev.since) / 60000);
+      await notify(env, `✅ EasyLoan กลับมาใช้งานได้แล้ว (${at})\nใช้งานไม่ได้ประมาณ ${mins} นาที`);
+    }
+    if (prev.state !== "up" || prev.fails) await save({ state: "up", fails: 0, since: now.getTime() });
+    return;
+  }
+
+  // ปิดเครื่องตามตาราง — ไม่ใช่ปัญหา ไม่แจ้ง
+  if (nextOpening(now)) {
+    if (prev.state !== "off") await save({ state: "off", fails: 0, since: now.getTime() });
+    return;
+  }
+
+  if (prev.state === "down") return; // แจ้งไปแล้ว รอจนกลับมา
+  const fails = (prev.fails || 0) + 1;
+  if (fails < (prev.state === "off" ? MORNING_GRACE_FAILS : FAILS_TO_ALERT)) {
+    await save({ ...prev, fails });
+    return;
+  }
+  await save({ state: "down", fails, since: now.getTime() });
+  const why = prev.state === "off"
+    ? "เลยเวลาเปิดเครื่องแล้ว ระบบยังไม่กลับมา — ตรวจว่าเปิดเครื่อง REMOT (192.168.100.142) แล้วหรือยัง"
+    : "เครื่อง REMOT ดับ / Docker หยุด / Tunnel หลุด (ดู docker logs easyloan-ops)";
+  await notify(env, `🔴 EasyLoan ใช้งานไม่ได้ (${at})\nตรวจจาก Cloudflare: ${detail}\n${why}`);
+}
+
+async function notify(env, text) {
+  if (!env.LINE_TOKEN || !env.ALERT_LINE_TO) return;
+  try {
+    const r = await fetch("https://api.line.me/v2/bot/message/push", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${env.LINE_TOKEN}` },
+      body: JSON.stringify({ to: env.ALERT_LINE_TO, messages: [{ type: "text", text }] }),
+    });
+    if (!r.ok) console.log("notify HTTP", r.status);
+  } catch (e) {
+    console.log("notify failed", String(e)); // ดูได้ด้วย npx wrangler tail
+  }
+}
 
 function maintenance(request) {
   const url = new URL(request.url);

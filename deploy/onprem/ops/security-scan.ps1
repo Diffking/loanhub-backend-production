@@ -181,7 +181,7 @@ if (Test-Path $gv) {
   Pop-Location
   $mods = @([regex]::Matches($out, "Found in: (\S+)") | ForEach-Object { $_.Groups[1].Value } | Select-Object -Unique)
   $fixed = @([regex]::Matches($out, "Fixed in: (\S+)") | ForEach-Object { $_.Groups[1].Value } | Select-Object -Unique)
-  if ($out -match "affected by (\d+) vulnerabilit") {
+  if ($out -match "affected by (\d+) vulnerabilit" -and [int]$Matches[1] -gt 0) {
     Add-Check "SEC-V01" "ไลบรารีของ backend ไม่มีช่องโหว่ที่โค้ดเรียกใช้" "api" "high" "fail" `
       ("พบ {0} ช่องโหว่ที่โค้ดเรียกใช้จริง — รุ่นที่มีปัญหา: {1} → แก้แล้วในรุ่น: {2}" -f $Matches[1], ($mods -join ", "), ($fixed -join ", ")) `
       "อัปเดต go.mod เป็นรุ่นที่แก้แล้ว (go get <module>@<รุ่น>, go mod tidy) → build/test → deploy api" `

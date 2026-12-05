@@ -37,6 +37,22 @@ EasyLoan เป็นชุดแยกของตัวเอง: project `eas
 - [x] 3.3 ตรวจ 22 ตาราง + นับแถวตารางหลัก
 - [x] 3.4 `docker compose up -d --build api` → `curl http://127.0.0.1:8040/health`
 
+### Phase 4 — หน้าเว็บ + Cloudflare Tunnel — โดเมน **easyloanspsc.org** (แทน loanspsc.com)
+- [x] 4.1 โดเมน: `easyloanspsc.org` (DNS บน Cloudflare) — loanspsc.com ไม่ต่ออายุ (หมด 2027-01-15)
+- [x] 4.2 frontend ตั้ง LIFF ID/ลิงก์ผ่าน env (admin `2f1f3b0`, user `e403864`) แล้ว build:
+      `VITE_API_URL=https://api.easyloanspsc.org VITE_USER_SITE_URL=https://user.easyloanspsc.org [VITE_LIFF_ID=...] npx vite build`
+      ⚠️ `dist/` ตอนนี้ชี้ API ใหม่ — ถ้าต้อง hotfix ขึ้น Hostinger ให้ build ใหม่แบบไม่ตั้งตัวแปร
+- [x] 4.3 `docker compose up -d web` → ตรวจแล้ว: admin/user/api 200, โดเมนอื่น 404, index no-cache,
+      assets immutable, asset ไม่มี = 404, IP จริงจาก CF-Connecting-IP, CORS โดเมนใหม่
+- [ ] 4.4 (ผู้ใช้) Cloudflare Zero Trust → สร้าง Tunnel `easyloan` → Public hostnames
+      `api.` / `admin.` / `user.easyloanspsc.org` ทั้งหมดชี้ไป `http://easyloan-web:80` → ส่ง token มาใส่ `.env`
+- [ ] 4.5 `docker compose --profile tunnel up -d`
+- [x] 4.6 `api.env`: `ALLOWED_ORIGINS`, `LINE_CALLBACK_URL` → โดเมนใหม่; `WEB_APP_URL=https://user.easyloanspsc.org`
+      (ค่าเดียว — เดิมเป็นรายการคั่น `,` ทำให้ลิงก์ในการ์ดแจ้งนัดหมายเสีย)
+- [ ] 4.7 (ผู้ใช้) LINE Developers → channel LINE Login เดิม → เพิ่ม LIFF app ทดสอบ 2 ตัว
+      (admin / user) Endpoint `https://admin.easyloanspsc.org` / `https://user.easyloanspsc.org`
+      → build ใหม่ด้วย `VITE_LIFF_ID` (ไม่แตะ LIFF production)
+
 ### Phase 5 — ทดสอบจริง (ยังไม่ประกาศใช้)
 - [ ] 5.1 เว็บเจ้าหน้าที่: login, รายการคำขอ, พิมพ์เอกสาร, audit log
 - [ ] 5.2 LIFF: สร้าง LIFF app ทดสอบ (หรือ endpoint ชั่วคราว) → login/ยื่นกู้จากมือถือ

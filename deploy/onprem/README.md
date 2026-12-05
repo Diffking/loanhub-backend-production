@@ -37,15 +37,6 @@ EasyLoan เป็นชุดแยกของตัวเอง: project `eas
 - [x] 3.3 ตรวจ 22 ตาราง + นับแถวตารางหลัก
 - [x] 3.4 `docker compose up -d --build api` → `curl http://127.0.0.1:8040/health`
 
-### Phase 4 — หน้าเว็บ + Cloudflare Tunnel  *(ต้องรู้ชื่อโดเมนที่จะใช้)*
-- [ ] 4.1 ตัดสินใจโดเมน: ใช้โดเมนใหม่แทน / คู่กับ loanspsc.com
-- [ ] 4.2 build `frontend_admin` / `frontend-user` ด้วย `VITE_API_URL=https://api.<โดเมน>`
-- [ ] 4.3 `docker compose up -d web` → ทดสอบ `curl -H "Host: admin.x" http://127.0.0.1:8041/`
-- [ ] 4.4 (ผู้ใช้) Cloudflare Zero Trust → สร้าง Tunnel `easyloan` → Public hostnames
-      `api.` / `admin.` / `user.` ทั้งหมดชี้ไป `http://easyloan-web:80` → ส่ง token มาใส่ `.env`
-- [ ] 4.5 `docker compose --profile tunnel up -d`
-- [ ] 4.6 แก้ `api.env`: `ALLOWED_ORIGINS`, `WEB_APP_URL` ตามโดเมน (และ `LINE_CALLBACK_URL` ถ้ายังใช้)
-
 ### Phase 5 — ทดสอบจริง (ยังไม่ประกาศใช้)
 - [ ] 5.1 เว็บเจ้าหน้าที่: login, รายการคำขอ, พิมพ์เอกสาร, audit log
 - [ ] 5.2 LIFF: สร้าง LIFF app ทดสอบ (หรือ endpoint ชั่วคราว) → login/ยื่นกู้จากมือถือ

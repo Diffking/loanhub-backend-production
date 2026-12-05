@@ -4,22 +4,22 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-SPSC loanEasy — a Go REST API backend (module `spsc-loaneasy`) for a cooperative loan/mortgage system. Built with Fiber v2, GORM (MySQL), JWT auth, LINE Login/LIFF integration, and a cron-based notification job. Deployed via Docker to a Hostinger VPS at `/var/www/loaneasy`.
+SPSC loanEasy — a Go REST API backend (module `spsc-loaneasy`) for a cooperative loan/mortgage system. Built with Fiber v2, GORM (MySQL), JWT auth, LINE Login/LIFF integration, and a cron-based notification job. Production since 2026-12-05: Docker on the on-prem host REMOT (192.168.100.142) via `deploy/onprem/docker-compose.yml`, exposed through a Cloudflare Tunnel (the Hostinger VPS at `/var/www/loaneasy` is retired).
 
-This backend serves two separate frontends, each its own repo, both consuming this API over HTTPS at `https://api.loanspsc.com`. Their origins must both be present in `ALLOWED_ORIGINS` (CORS) and `WEB_APP_URL` (links sent out, e.g. in LINE notifications). When changing auth/cookie/CORS behavior here, check impact on both.
+This backend serves two separate frontends, each its own repo, both consuming this API over HTTPS at `https://api.easyloanspsc.org` (old `loanspsc.com` lapses 2027-01-15). Their origins must both be present in `ALLOWED_ORIGINS` (CORS) and `WEB_APP_URL` (links sent out, e.g. in LINE notifications). When changing auth/cookie/CORS behavior here, check impact on both.
 
 - **Admin** (`spsc-loaneasy-admin`) — `../frontend_admin` — GitHub: `Diffking/Frontend-AdminOfficer-EasyLoan` — manual: `../frontend_admin/CLAUDE.md`
 - **User** (`spsc-liff`, LIFF-based) — `../frontend-user` — GitHub: `Diffking/Frontend-User-EasyLoan` — manual: `../frontend-user/CLAUDE.md`
 
 Workspace: `D:\File_Docker\EasyLoan\` on REMOT (192.168.100.142) since 2026-12-04 (was `D:\File_Claude\EasyLoan\` on the old PC; `D:\File_Claude\SPSC-loaneasy\` is an even older tree — do not work there).
 
-**Hosting / deploy / VPS ops / monitoring / backups: see [HOSTING.md](HOSTING.md).** On-prem Docker migration plan (Hostinger → REMOT, 2026-12): [deploy/onprem/README.md](deploy/onprem/README.md).
+**Hosting / deploy / ops / monitoring / backups: see [HOSTING.md](HOSTING.md).** Migration log + phase checklist (Hostinger → REMOT, 2026-12): [deploy/onprem/README.md](deploy/onprem/README.md). REMOT powers off 23:00 on Mon–Thu workday nights (officer project scripts) — schedule jobs inside on-hours.
 
 ## Git workflow (required)
 
 `main` is the stable trunk. Never commit or push directly to `main`. Create a new branch off `main` for any new feature/fix, verify it works, then merge back. This lets the team fall back to `main` immediately if a branch breaks something.
 
-Note: as of 2026-11, all three repos work on branch `v7` (backend lineage: `phase4-backend-masttel` → `v7`; `main` is stale). Confirm which branch matches what's deployed on the VPS (`cd /var/www/loaneasy && git log --oneline -1`) before assuming `main` or any local branch reflects production.
+Note: as of 2026-11, all three repos work on branch `v7` (backend lineage: `phase4-backend-masttel` → `v7`; `main` is stale). Production runs from this working tree on REMOT (`deploy/onprem`), so the checked-out `v7` here is what is deployed after `docker compose up -d --build api`.
 
 ## Commands
 
@@ -37,9 +37,9 @@ Run a single test: `go test -v ./internal/core/services/... -run TestName`
 
 Local config: copy `.env.example` to `.env` and fill in values — `config.Load()` reads `APP_MODE` (`dev`|`prod`) and switches between `DEV_*`/`PROD_*` prefixed env vars (DB, JWT secrets, cookie security). Never commit `.env` or hardcode secrets into `docker-compose.yml`/Dockerfile — secrets are injected via `env_file: .env` at deploy time.
 
-Docker (used for the actual VPS deployment):
+Docker (production = `deploy/onprem/`; run there, see HOSTING.md):
 ```bash
-docker compose up -d --build   # v2 only — docker-compose v1 (1.29) fails with KeyError ContainerConfig
+docker compose up -d --build api   # v2 only — docker-compose v1 (1.29) fails with KeyError ContainerConfig
 docker compose down            # do NOT use `-v` — destroys the DB volume
 ```
 
@@ -70,7 +70,7 @@ Legacy data: the `flommast` table (mapped read-only via the `Flommast` model, ac
 
 Master data (`internal/config/master_seeder.go`) is seeded on every startup: loan types, loan steps, loan docs, loan appointments, doc items (per-loan-type document checklists). Seeding uses `db.Unscoped().Where(...).First()` existence checks so it's safe to run repeatedly without duplicating soft-deleted rows.
 
-Cron (`internal/core/services/cron_service.go`, Asia/Bangkok): 08:30 daily — finds tomorrow's mortgage appointments for users with a linked LINE account and pushes a LINE flex message (falls back to plain text), using `LINE_CHANNEL_ACCESS_TOKEN` — skipped when `LINE_REMINDER_ENABLED=false` (test stacks running alongside production); 03:15 daily — purges old audit logs. Host-level jobs (uptime watchdog, encrypted DB backup) live in `scripts/` and run from the VPS crontab — see HOSTING.md.
+Cron (`internal/core/services/cron_service.go`, Asia/Bangkok): 08:30 daily — finds tomorrow's mortgage appointments for users with a linked LINE account and pushes a LINE flex message (falls back to plain text), using `LINE_CHANNEL_ACCESS_TOKEN` — skipped when `LINE_REMINDER_ENABLED=false` (test stacks running alongside production); 03:15 daily — purges old audit logs. Ops jobs (uptime watchdog every 5 min, encrypted DB backup 22:30) run in the `easyloan-ops` container (`deploy/onprem/ops/ops-loop.sh`, reusing `scripts/`); an external watchdog + maintenance page run in the Cloudflare Worker `deploy/onprem/cloudflare/` — see HOSTING.md.
 
 Committee / PDPA: Admin/Officer manage committee members (by memb_no + term) and what fields they may see; members answer a per-loan consent (`committee_consent`) when the `consent_required` toggle is on; `/committee/borrowers` marks each row `Consented` (`committee_service.go` — true when consent isn't required or the member said yes) so borrower details are withheld for non-consenting loans. `pdpa-settings` also stores the PDPA article title/content shown on the user site.
 

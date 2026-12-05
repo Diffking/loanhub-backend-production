@@ -133,15 +133,18 @@ async function watchdog(env, now = new Date()) {
 
 async function notify(env, text) {
   if (!env.LINE_TOKEN || !env.ALERT_LINE_TO) return;
-  try {
-    const r = await fetch("https://api.line.me/v2/bot/message/push", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${env.LINE_TOKEN}` },
-      body: JSON.stringify({ to: env.ALERT_LINE_TO, messages: [{ type: "text", text }] }),
-    });
-    if (!r.ok) console.log("notify HTTP", r.status);
-  } catch (e) {
-    console.log("notify failed", String(e)); // ดูได้ด้วย npx wrangler tail
+  // ALERT_LINE_TO คั่นหลายคนด้วย , ได้ (เหมือน ops/uptime-check.sh)
+  for (const to of env.ALERT_LINE_TO.split(",").map((s) => s.trim()).filter(Boolean)) {
+    try {
+      const r = await fetch("https://api.line.me/v2/bot/message/push", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${env.LINE_TOKEN}` },
+        body: JSON.stringify({ to, messages: [{ type: "text", text }] }),
+      });
+      if (!r.ok) console.log("notify HTTP", r.status);
+    } catch (e) {
+      console.log("notify failed", String(e)); // ดูได้ด้วย npx wrangler tail
+    }
   }
 }
 

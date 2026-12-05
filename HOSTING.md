@@ -108,7 +108,7 @@ curl -s https://api.easyloanspsc.org/health
 Cloudflare Worker `easyloan-maintenance` (`deploy/onprem/cloudflare/`, deploy: `npx wrangler deploy`):
 - route admin./user. — เครื่องดับ/tunnel ขาด → หน้าประกาศปิดปรับปรุง บอกเวลาเปิดตามตารางข้อ 2 (วันหยุดใน `HOLIDAYS` อัปเดตปีละครั้ง)
 - cron ทุก 5 นาที ตรวจ `api/health` จากภายนอก (ทำงานแม้ REMOT ดับทั้งเครื่อง) — ไม่แจ้งช่วงปิดตามตาราง,
-  เลย ~08:30 ยังไม่เปิดเครื่อง = เตือน. ส่ง LINE ได้เมื่อตั้ง secrets `LINE_TOKEN`, `ALERT_LINE_TO` แล้ว (คำสั่งใน `wrangler.toml`)
+  เลย ~08:30 ยังไม่เปิดเครื่อง = เตือน. ส่ง LINE ด้วย secrets `LINE_TOKEN`, `ALERT_LINE_TO` (ตั้งแล้ว — คำสั่งตั้งใหม่ใน `wrangler.toml`)
 
 ## 7. สำรอง / กู้คืนฐานข้อมูล
 

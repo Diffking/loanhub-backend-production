@@ -67,7 +67,7 @@ container `easyloan-ops` (image mysql:8.0, `ops/ops-loop.sh`) — log: `docker l
 - [x] 6.2 เช็กเว็บล่มทุก 5 นาที (`ops/uptime-check.sh`) → LINE ถึง `ALERT_LINE_TO` เฉพาะตอนสถานะเปลี่ยน;
       ถ้าภายนอกพังจะตรวจภายใน Docker ต่อเพื่อบอกว่าเป็นที่ Cloudflare หรือที่เครื่องนี้ — ทดสอบจำลองผ่าน
 - [x] 6.2b ตัวเฝ้าจากภายนอก: cron ใน Worker `easyloan-maintenance` ทุก 5 นาที (รู้ตารางปิดเครื่อง ไม่แจ้งตอนกลางคืน; เลย ~08:30 ยังไม่เปิด = เตือน)
-      ⚠️ ต้องตั้ง secrets `LINE_TOKEN`, `ALERT_LINE_TO` ก่อนถึงจะส่ง LINE (คำสั่งอยู่ใน `cloudflare/wrangler.toml`)
+      secrets `LINE_TOKEN`, `ALERT_LINE_TO` ตั้งแล้ว 2026-12-05 (คำสั่งตั้งใหม่อยู่ใน `cloudflare/wrangler.toml`)
 - [x] 6.4 หน้าประกาศปิดปรับปรุง: Worker `easyloan-maintenance` (`cloudflare/maintenance-worker.js` + `wrangler.toml`, deploy `npx wrangler deploy`)
       route เฉพาะ admin./user. (ไม่ครอบ api — ประหยัดโควตาฟรี 100k/วัน ที่ใช้ร่วมกับ officer) — ทดสอบหยุด tunnel ได้ 503 + หน้าประกาศ (2026-12-05)
 - [x] 6.3 Docker Desktop AutoStart=True + Windows AutoAdminLogon=1 (ตรวจ 2026-12-05) — container ทุกตัว `restart: unless-stopped`

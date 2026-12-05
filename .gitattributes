@@ -1,2 +1,3 @@
 # สคริปต์ shell ต้องเป็น LF เสมอ (รันใน Linux/container) — Windows autocrlf ทำให้ bash พัง
 *.sh text eol=lf
+*.ps1 text eol=crlf

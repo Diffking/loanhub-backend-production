@@ -87,7 +87,7 @@ container `easyloan-ops` (image mysql:8.0, `ops/ops-loop.sh`) — log: `docker l
 ### Phase 8 — ปิดงาน
 - [ ] 8.1 เฝ้าดู 1–2 สัปดาห์ (VPS เก็บไว้ก่อน หมดอายุ 2027-12-05)
 - [x] 8.2 อัปเดต `HOSTING.md`, `CLAUDE.md` ของทั้ง 3 repo + root ให้ตรงระบบใหม่ (2026-12-05)
-- [ ] 8.3 ตัดสินใจต่ออายุ/ยกเลิก Hostinger (web hosting + โดเมน loanspsc.com หมด 2027-01-15)
+- [x] 8.3 ตัดสินใจแล้ว (2026-12-05): ไม่ต่อ Hostinger web hosting + โดเมน loanspsc.com (หมด 2027-01-15), VPS ปล่อยว่างถึง 2027-12-05
 
 ---
 

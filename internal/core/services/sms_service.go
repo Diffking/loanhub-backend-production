@@ -216,6 +216,10 @@ type smsmktResponse struct {
 // Headers: api_key, secret_key
 // Body: { "message", "phone", "sender" }
 func (p *SMSMKTProvider) SendSMS(phone, message string) error {
+	if !memberMessagesEnabled() {
+		logBlockedMemberMessage("SMS", maskPhoneLog(phone))
+		return nil
+	}
 	apiURL := p.baseURL + "/send-message"
 
 	reqBody := smsmktSendRequest{

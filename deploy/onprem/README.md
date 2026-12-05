@@ -58,7 +58,7 @@ EasyLoan เป็นชุดแยกของตัวเอง: project `eas
 
 ### Phase 7 — สลับใช้งานจริง (cutover) *นัดเวลานอกเวลาทำการ*
 - [ ] 7.1 ประกาศปิดปรับปรุง → หยุด API บน Hostinger VPS
-- [ ] 7.2a ตั้ง `LINE_REMINDER_ENABLED=true` ใน .env แล้ว `docker compose up -d api`
+- [ ] 7.2a ตั้ง `LINE_REMINDER_ENABLED=true` และ `MEMBER_MESSAGES_ENABLED=true` ใน .env แล้ว `docker compose up -d api`
 - [ ] 7.2 dump ฐานข้อมูลล่าสุดจาก VPS → import ทับที่นี่
 - [ ] 7.3 Flommast sync agent: เปลี่ยนปลายทางมาที่ระบบใหม่
 - [ ] 7.4 LINE Developers: LIFF Endpoint URL + rich menu ของ LINE OA → โดเมนใหม่

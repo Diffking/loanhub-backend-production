@@ -282,6 +282,10 @@ func (s *LINEService) GetUserByLINEID(lineUserID string) (uint, error) {
 
 // SendPushMessage sends push message to LINE user
 func (s *LINEService) SendPushMessage(lineUserID, message string, channelAccessToken string) error {
+	if !memberMessagesEnabled() {
+		logBlockedMemberMessage("LINE push", maskLineUserID(lineUserID))
+		return nil
+	}
 	payload := map[string]interface{}{
 		"to": lineUserID,
 		"messages": []map[string]interface{}{
@@ -321,6 +325,10 @@ func (s *LINEService) SendPushMessage(lineUserID, message string, channelAccessT
 
 // SendFlexMessage sends flex message to LINE user
 func (s *LINEService) SendFlexMessage(lineUserID string, flexContent map[string]interface{}, channelAccessToken string) error {
+	if !memberMessagesEnabled() {
+		logBlockedMemberMessage("LINE flex", maskLineUserID(lineUserID))
+		return nil
+	}
 	payload := map[string]interface{}{
 		"to": lineUserID,
 		"messages": []map[string]interface{}{

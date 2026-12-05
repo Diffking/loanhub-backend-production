@@ -74,6 +74,8 @@ Cron (`internal/core/services/cron_service.go`, Asia/Bangkok): 08:30 daily — f
 
 Committee / PDPA: Admin/Officer manage committee members (by memb_no + term) and what fields they may see; members answer a per-loan consent (`committee_consent`) when the `consent_required` toggle is on; `/committee/borrowers` marks each row `Consented` (`committee_service.go` — true when consent isn't required or the member said yes) so borrower details are withheld for non-consenting loans. `pdpa-settings` also stores the PDPA article title/content shown on the user site.
 
+Member message kill switch: `MEMBER_MESSAGES_ENABLED=false` makes `LINEService.SendPushMessage`/`SendFlexMessage` and `SMSMKTProvider.SendSMS` log-and-return-nil instead of sending (`services/member_messages.go`) — used by the on-prem test stack; unset = send normally.
+
 Shared utilities in `internal/pkg/`: `jwt/` (token generation/validation), `password/` (bcrypt hashing + refresh-token SHA256 hashing), `response/` (standard JSON response envelope + status helpers), `pagination/` (page/limit parsing, default 20/max 100 per page).
 
 `phase3b/` contains one-off SQL migration/import scripts (savings account import, flommast share-value backfill) for a specific data-migration task — these are run manually against the DB, not part of the app's own migration path (`models.AutoMigrate`).

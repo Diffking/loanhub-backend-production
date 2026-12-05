@@ -1,0 +1,17 @@
+# EasyLoan — Worker หน้าประกาศปิดปรับปรุง (maintenance-worker.js)
+# deploy จากโฟลเดอร์นี้:  npx wrangler deploy   (login ครั้งแรก: npx wrangler login)
+#
+# ครอบเฉพาะ admin./user. (หน้าที่คนเปิด) — ไม่ครอบ api. เพราะหน้าเว็บ poll API ทุก 15 วิ
+# จะกินโควตา Workers ฟรี 100,000 request/วัน ที่ใช้ร่วมกับ coopsmile-status (officer)
+# ตอนเครื่องดับ หน้าเว็บจะได้หน้าประกาศตั้งแต่เปิดเข้ามา จึงแทบไม่ได้ยิง api อยู่แล้ว
+
+name = "easyloan-maintenance"
+main = "maintenance-worker.js"
+compatibility_date = "2026-12-01"
+account_id = "c9a83c09091df1a4ba5fcda58b924006"
+workers_dev = false
+
+routes = [
+  { pattern = "admin.easyloanspsc.org/*", zone_name = "easyloanspsc.org" },
+  { pattern = "user.easyloanspsc.org/*",  zone_name = "easyloanspsc.org" },
+]

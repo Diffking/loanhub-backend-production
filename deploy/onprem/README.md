@@ -49,9 +49,10 @@ EasyLoan เป็นชุดแยกของตัวเอง: project `eas
 - [x] 4.5 `docker compose --profile tunnel up -d` — tunnel `easyloan` (53e93202…) 4 connections; ทดสอบภายนอกผ่านครบ 3 โดเมน (2026-12-05)
 - [x] 4.6 `api.env`: `ALLOWED_ORIGINS`, `LINE_CALLBACK_URL` → โดเมนใหม่; `WEB_APP_URL=https://user.easyloanspsc.org`
       (ค่าเดียว — เดิมเป็นรายการคั่น `,` ทำให้ลิงก์ในการ์ดแจ้งนัดหมายเสีย)
-- [ ] 4.7 (ผู้ใช้) LINE Developers → channel LINE Login เดิม → เพิ่ม LIFF app ทดสอบ 2 ตัว
+- [x] 4.7 (ผู้ใช้) LINE Developers → channel LINE Login เดิม → เพิ่ม LIFF app ทดสอบ 2 ตัว
       (admin / user) Endpoint `https://admin.easyloanspsc.org` / `https://user.easyloanspsc.org`
-      → build ใหม่ด้วย `VITE_LIFF_ID` (ไม่แตะ LIFF production)
+      → build ใหม่ด้วย `VITE_LIFF_ID` (ไม่แตะ LIFF production) — ทดสอบ: admin `2008944641-BsAUUjge`, user `2008944602-ovZffDV8`
+      (production: admin `2008944641-AEUHmSWl`, user `2008944602-9ZeFomU2` → ยังชี้ loanspsc.com)
 
 ### Phase 5 — ทดสอบจริง (ยังไม่ประกาศใช้)
 - [ ] 5.1 เว็บเจ้าหน้าที่: login, รายการคำขอ, พิมพ์เอกสาร, audit log

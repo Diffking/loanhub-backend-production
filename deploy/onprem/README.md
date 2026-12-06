@@ -82,6 +82,9 @@ container `easyloan-ops` (image mysql:8.0, `ops/ops-loop.sh`) — log: `docker l
 - [x] 7.2a ตั้ง `LINE_REMINDER_ENABLED=true` และ `MEMBER_MESSAGES_ENABLED=true` ใน .env แล้ว `docker compose up -d api`
 - [x] 7.2 dump ฐานข้อมูลล่าสุดจาก VPS → import ทับที่นี่ (22 ตาราง จำนวนแถวตรงกันทุกตาราง)
 - [x] 7.3 Flommast sync agent: `API_ENDPOINT` → `https://api.easyloanspsc.org/...` (coop-bifrost สร้างใหม่แล้ว)
+      ⚠ ตอนนั้นลืมแก้ `ALLOWED_API_HOSTS` ใน `sync-agent/sync.py` ทำให้รอบ 5 ธ.ค. 16:30 ถูกระบบกันรั่วหยุด → แก้แล้ว 2026-12-06
+      (sync-agent PR #11 · `docs/INCIDENT-2026-12-05-endpoint-blocked.md`) — **เปลี่ยนโดเมน API ต้องแก้ทั้ง .env และ allowlist
+      แล้ว build image ใหม่ + ทดสอบ `DRY_RUN=true` ทันที**
 - [x] 7.4 LINE: ลบ LIFF เก่า; LIFF production = admin `2008944641-BsAUUjge`, user `2008944602-ovZffDV8`;
       Callback URL = root ของโดเมนใหม่ (frontend บังคับ `redirectUri` = `origin/`); rich menu → `https://liff.line.me/2008944602-ovZffDV8`
 - [x] 7.5 ทดสอบกับข้อมูลจริง: สมาชิก 07337 เข้าจาก rich menu บนมือถือ — เว็บสมาชิก 11:19 + เว็บเจ้าหน้าที่ (ADMIN) 11:20 ทุก request 200, ไม่มี 5xx
